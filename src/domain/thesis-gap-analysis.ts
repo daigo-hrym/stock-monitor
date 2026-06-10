@@ -14,6 +14,27 @@ export type ThesisGapAnalysisResult = {
   reason: string;
 };
 
+export function summarizeThesisGapStatus(
+  results: ThesisGapAnalysisResult[],
+): ThesisGapAnalysisStatus {
+  if (results.some((result) => result.status === "warning")) {
+    return "warning";
+  }
+
+  if (results.some((result) => result.status === "watch")) {
+    return "watch";
+  }
+
+  if (
+    results.length === 0 ||
+    results.every((result) => result.status === "insufficient_data")
+  ) {
+    return "insufficient_data";
+  }
+
+  return "on_track";
+}
+
 type DecimalLike = {
   toString(): string;
 };
