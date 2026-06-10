@@ -6,8 +6,11 @@ import { DecisionType } from "@/generated/prisma/enums";
 import { FormMessage } from "@/components/form-message";
 import { InvestmentDecisionSection } from "@/components/investment-decision-section";
 import { InvestmentThesisSection } from "@/components/investment-thesis-section";
+import { MockGapAnalysis } from "@/components/mock-gap-analysis";
 import { MockFinancialAnalysis } from "@/components/mock-financial-analysis";
+import { ObservationLogSection } from "@/components/observation-log-section";
 import { analyzeFinancialSnapshots } from "@/domain/financial-analysis";
+import { analyzeThesisGap } from "@/domain/thesis-gap-analysis";
 import {
   financialSnapshotFieldGroups,
   formatDecimal,
@@ -70,10 +73,30 @@ export default async function CompanyDetailPage({
                 id: true,
                 decision: true,
                 decisionDate: true,
+                decisionPrice: true,
               },
+            },
+            observationLogs: {
+              orderBy: [{ observedAt: "desc" }, { createdAt: "desc" }],
             },
           },
           orderBy: [{ createdAt: "desc" }],
+        },
+        observationLogs: {
+          include: {
+            investmentThesis: {
+              select: {
+                id: true,
+                thesis: true,
+                investmentDecision: {
+                  select: {
+                    decision: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: [{ observedAt: "desc" }, { createdAt: "desc" }],
         },
       },
     }),
@@ -91,6 +114,13 @@ export default async function CompanyDetailPage({
         decision.decision === DecisionType.MONITOR) &&
       !decision.investmentThesis,
   );
+  const latestThesis = company.investmentTheses[0] ?? null;
+  const latestObservation = latestThesis?.observationLogs[0] ?? null;
+  const gapAnalysisResults = analyzeThesisGap({
+    snapshots: company.financialSnapshots,
+    thesis: latestThesis,
+    observation: latestObservation,
+  });
 
   return (
     <div className="space-y-10">
@@ -205,6 +235,15 @@ export default async function CompanyDetailPage({
         eligibleDecisions={eligibleDecisions}
         theses={company.investmentTheses}
       />
+
+      <ObservationLogSection
+        companyId={company.id}
+        theses={company.investmentTheses}
+        observations={company.observationLogs}
+        currency={company.currency}
+      />
+
+      <MockGapAnalysis results={gapAnalysisResults} />
     </div>
   );
 }

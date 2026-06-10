@@ -163,3 +163,71 @@ export async function createInvestmentThesis(
   revalidatePath(`/companies/${companyId}`);
   redirectWithMessage(companyId, "success", "投資仮説を登録しました。");
 }
+
+export async function createObservationLog(
+  companyId: string,
+  formData: FormData,
+) {
+  const investmentThesisId = getText(formData, "investmentThesisId");
+  const observedAtText = getText(formData, "observedAt");
+  const currentPrice = parseOptionalDecimal(getText(formData, "currentPrice"));
+  const summary = getText(formData, "summary");
+  const optionalFields = {
+    financialNotes: getText(formData, "financialNotes") || null,
+    priceNotes: getText(formData, "priceNotes") || null,
+    newsNotes: getText(formData, "newsNotes") || null,
+    humanMemo: getText(formData, "humanMemo") || null,
+  };
+
+  if (!investmentThesisId || !observedAtText || !summary) {
+    redirectWithMessage(
+      companyId,
+      "error",
+      "投資仮説、観察日、サマリーを入力してください。",
+    );
+  }
+
+  if (
+    summary.length > 3000 ||
+    Object.values(optionalFields).some(
+      (value) => value !== null && value.length > 3000,
+    )
+  ) {
+    redirectWithMessage(companyId, "error", "観察ログの入力値が長すぎます。");
+  }
+
+  if (currentPrice === undefined) {
+    redirectWithMessage(companyId, "error", "現在株価が無効です。");
+  }
+
+  const observedAt = new Date(`${observedAtText}T00:00:00.000Z`);
+  if (Number.isNaN(observedAt.getTime())) {
+    redirectWithMessage(companyId, "error", "観察日が無効です。");
+  }
+
+  const thesis = await prisma.investmentThesis.findFirst({
+    where: {
+      id: investmentThesisId,
+      companyId,
+    },
+    select: { id: true },
+  });
+
+  if (!thesis) {
+    redirectWithMessage(companyId, "error", "投資仮説が見つかりません。");
+  }
+
+  await prisma.observationLog.create({
+    data: {
+      companyId,
+      investmentThesisId,
+      observedAt,
+      currentPrice,
+      summary,
+      ...optionalFields,
+    },
+  });
+
+  revalidatePath(`/companies/${companyId}`);
+  redirectWithMessage(companyId, "success", "経過観察ログを登録しました。");
+}

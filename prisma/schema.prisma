@@ -33,6 +33,7 @@ model Company {
   financialSnapshots  FinancialSnapshot[]
   investmentDecisions InvestmentDecision[]
   investmentTheses    InvestmentThesis[]
+  observationLogs     ObservationLog[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
@@ -122,8 +123,29 @@ model InvestmentThesis {
   lossCutCondition      String
   thesisBreakCondition  String
   watchKpis             String
+  observationLogs       ObservationLog[]
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 
   @@index([companyId, createdAt])
+}
+
+model ObservationLog {
+  id                 String           @id @default(cuid())
+  companyId          String
+  company            Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  investmentThesisId String
+  investmentThesis   InvestmentThesis @relation(fields: [investmentThesisId], references: [id], onDelete: Cascade)
+  observedAt         DateTime
+  currentPrice       Decimal?
+  summary            String
+  financialNotes     String?
+  priceNotes         String?
+  newsNotes          String?
+  humanMemo          String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([companyId, observedAt])
+  @@index([investmentThesisId, observedAt])
 }
