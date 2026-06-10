@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum DecisionType {
+  BUY
+  MONITOR
+  PASS
+  EXIT
+}
+
+model Company {
+  id                  String               @id @default(cuid())
+  name                String
+  ticker              String
+  exchange            String
+  description         String?
+  researchThemes      ResearchTheme[]
+  financialSnapshots  FinancialSnapshot[]
+  investmentDecisions InvestmentDecision[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  @@unique([ticker, exchange])
+  @@index([name])
+}
+
+model ResearchTheme {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  description String?
+  companies   Company[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model FinancialSnapshot {
+  id                String   @id @default(cuid())
+  companyId         String
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  periodEnd         DateTime
+  periodType        String
+  currency          String
+  revenue           Decimal?
+  operatingIncome   Decimal?
+  netIncome         Decimal?
+  totalAssets       Decimal?
+  totalLiabilities  Decimal?
+  equity            Decimal?
+  operatingCashFlow Decimal?
+  freeCashFlow      Decimal?
+  eps               Decimal?
+  roe               Decimal?
+  operatingMargin   Decimal?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([companyId, periodEnd, periodType])
+  @@index([periodEnd])
+}
+
+model InvestmentDecision {
+  id          String       @id @default(cuid())
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  decision    DecisionType
+  rationale   String
+  targetPrice Decimal?
+  currency    String?
+  decidedAt   DateTime     @default(now())
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([companyId, decidedAt])
+  @@index([decision])
+}
