@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "stock-thesis-monitor",
+  title: {
+    default: "stock-thesis-monitor",
+    template: "%s | stock-thesis-monitor",
+  },
   description: "A local-first stock research and investment thesis monitor.",
 };
 
@@ -13,7 +17,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja">
-      <body>{children}</body>
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }
