@@ -1,0 +1,188 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { FinancialSnapshot } from "@/generated/prisma/client";
+import {
+  financialSnapshotFieldGroups,
+  formatDecimal,
+  formatPeriodEndDate,
+} from "@/lib/financial-snapshot";
+import { prisma } from "@/lib/prisma";
+
+type CompanyDetailPageProps = {
+  params: Promise<{
+    companyId: string;
+  }>;
+};
+
+export async function generateMetadata({
+  params,
+}: CompanyDetailPageProps): Promise<Metadata> {
+  const { companyId } = await params;
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { name: true },
+  });
+
+  return {
+    title: company?.name ?? "Company",
+  };
+}
+
+export default async function CompanyDetailPage({
+  params,
+}: CompanyDetailPageProps) {
+  const { companyId } = await params;
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    include: {
+      financialSnapshots: {
+        orderBy: [
+          { periodEndDate: "asc" },
+          { fiscalYear: "asc" },
+          { fiscalPeriod: "asc" },
+        ],
+      },
+    },
+  });
+
+  if (!company) {
+    notFound();
+  }
+
+  return (
+    <div className="space-y-8">
+      <Link
+        href="/companies"
+        className="inline-flex text-sm font-medium text-cyan-700 hover:text-cyan-900 hover:underline"
+      >
+        ← Companiesへ戻る
+      </Link>
+
+      <header className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <p className="text-xs font-semibold tracking-[0.18em] text-cyan-700 uppercase">
+          {company.ticker} · {company.exchange}
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
+          {company.name}
+        </h1>
+        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-slate-500">industry</dt>
+            <dd className="mt-1 font-medium text-slate-900">
+              {company.industry || "No data"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">currency</dt>
+            <dd className="mt-1 font-medium text-slate-900">
+              {company.currency}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">financialSnapshots</dt>
+            <dd className="mt-1 font-medium text-slate-900">
+              {company.financialSnapshots.length}
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-950">
+              Financial trend comparison
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              左から古い決算期、新しい決算期の順に表示します。
+            </p>
+          </div>
+          <Link
+            href="/financial-snapshots"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
+          >
+            Snapshotを登録
+          </Link>
+        </div>
+
+        {company.financialSnapshots.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
+            No data
+          </div>
+        ) : (
+          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="min-w-max border-separate border-spacing-0 text-sm">
+                <thead>
+                  <tr>
+                    <th className="sticky left-0 z-20 min-w-64 border-r border-b border-slate-200 bg-slate-100 px-5 py-4 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
+                      metric
+                    </th>
+                    {company.financialSnapshots.map((snapshot) => (
+                      <th
+                        key={snapshot.id}
+                        className="min-w-44 border-b border-slate-200 bg-slate-50 px-5 py-4 text-right"
+                      >
+                        <span className="block font-semibold text-slate-950">
+                          {snapshot.fiscalYear} {snapshot.fiscalPeriod}
+                        </span>
+                        <span className="mt-1 block text-xs font-normal text-slate-500">
+                          {formatPeriodEndDate(snapshot.periodEndDate)}
+                        </span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {financialSnapshotFieldGroups.map((group) => (
+                    <GroupRows
+                      key={group.title}
+                      group={group}
+                      snapshots={company.financialSnapshots}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+type GroupRowsProps = {
+  group: (typeof financialSnapshotFieldGroups)[number];
+  snapshots: FinancialSnapshot[];
+};
+
+function GroupRows({ group, snapshots }: GroupRowsProps) {
+  return (
+    <>
+      <tr>
+        <th
+          colSpan={snapshots.length + 1}
+          className="border-b border-slate-200 bg-slate-900 px-5 py-2 text-left text-xs font-semibold tracking-wide text-white"
+        >
+          {group.title}
+        </th>
+      </tr>
+      {group.fields.map((field) => (
+        <tr key={field.name} className="even:bg-slate-50/60">
+          <th className="sticky left-0 z-10 border-r border-b border-slate-200 bg-inherit px-5 py-3 text-left font-mono text-xs font-medium text-slate-700">
+            {field.label}
+          </th>
+          {snapshots.map((snapshot) => (
+            <td
+              key={snapshot.id}
+              className="border-b border-slate-200 px-5 py-3 text-right font-mono text-slate-800"
+            >
+              {formatDecimal(snapshot[field.name])}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
+  );
+}

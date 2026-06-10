@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { createCompany } from "./actions";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
@@ -24,6 +25,13 @@ export default async function CompaniesPage({
   const [companies, message] = await Promise.all([
     prisma.company.findMany({
       orderBy: [{ createdAt: "desc" }, { name: "asc" }],
+      include: {
+        _count: {
+          select: {
+            financialSnapshots: true,
+          },
+        },
+      },
     }),
     searchParams,
   ]);
@@ -123,6 +131,7 @@ export default async function CompaniesPage({
                     <th className="px-5 py-3">市場</th>
                     <th className="px-5 py-3">業種</th>
                     <th className="px-5 py-3">通貨</th>
+                    <th className="px-5 py-3">Snapshots</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -132,7 +141,12 @@ export default async function CompaniesPage({
                         {company.ticker}
                       </td>
                       <td className="px-5 py-4 text-slate-700">
-                        {company.name}
+                        <Link
+                          href={`/companies/${company.id}`}
+                          className="font-medium text-cyan-700 hover:text-cyan-900 hover:underline"
+                        >
+                          {company.name}
+                        </Link>
                       </td>
                       <td className="px-5 py-4 text-slate-600">
                         {company.exchange}
@@ -142,6 +156,9 @@ export default async function CompaniesPage({
                       </td>
                       <td className="px-5 py-4 text-slate-600">
                         {company.currency}
+                      </td>
+                      <td className="px-5 py-4 text-slate-600">
+                        {company._count.financialSnapshots}
                       </td>
                     </tr>
                   ))}

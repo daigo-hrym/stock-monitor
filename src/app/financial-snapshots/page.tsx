@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { createFinancialSnapshot } from "./actions";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
+import {
+  financialSnapshotFieldGroups,
+  formatDecimal,
+  formatPeriodEndDate,
+} from "@/lib/financial-snapshot";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -15,91 +20,8 @@ type FinancialSnapshotsPageProps = {
   }>;
 };
 
-type NumericField = {
-  name: string;
-  label: string;
-  placeholder?: string;
-};
-
-const fieldGroups: Array<{ title: string; fields: NumericField[] }> = [
-  {
-    title: "PL / 収益性",
-    fields: [
-      { name: "revenue", label: "Revenue" },
-      { name: "operatingProfit", label: "Operating Profit" },
-      { name: "operatingMargin", label: "Operating Margin" },
-      { name: "roa", label: "ROA" },
-    ],
-  },
-  {
-    title: "株式・バリュエーション",
-    fields: [
-      { name: "stockPrice", label: "Stock Price" },
-      { name: "sharesOutstanding", label: "Shares Outstanding" },
-      { name: "eps", label: "EPS" },
-      { name: "per", label: "PER" },
-      { name: "pbr", label: "PBR" },
-    ],
-  },
-  {
-    title: "CF",
-    fields: [
-      { name: "operatingCashFlow", label: "Operating Cash Flow" },
-      { name: "investingCashFlow", label: "Investing Cash Flow" },
-      { name: "freeCashFlow", label: "Free Cash Flow" },
-      { name: "financingCashFlow", label: "Financing Cash Flow" },
-    ],
-  },
-  {
-    title: "還元",
-    fields: [
-      { name: "dividendPerShare", label: "Dividend Per Share" },
-      { name: "payoutRatio", label: "Payout Ratio" },
-    ],
-  },
-  {
-    title: "財務安全性",
-    fields: [
-      { name: "debtRatio", label: "Debt Ratio" },
-      { name: "equityRatio", label: "Equity Ratio" },
-    ],
-  },
-  {
-    title: "運転資本",
-    fields: [
-      { name: "accountsReceivable", label: "Accounts Receivable" },
-      {
-        name: "accountsReceivableSalesRatio",
-        label: "Accounts Receivable / Sales",
-      },
-      { name: "inventory", label: "Inventory" },
-      { name: "inventorySalesRatio", label: "Inventory / Sales" },
-    ],
-  },
-  {
-    title: "自社株買い",
-    fields: [
-      { name: "buybackAmount", label: "Buyback Amount" },
-      { name: "buybackShares", label: "Buyback Shares" },
-    ],
-  },
-];
-
 const inputClassName =
   "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition focus:border-cyan-600 focus:ring-2 focus:ring-cyan-100";
-
-function formatDecimal(value: { toString(): string } | null) {
-  return value?.toString() ?? "—";
-}
-
-function formatDate(value: Date) {
-  return new Intl.DateTimeFormat("ja-JP", {
-    timeZone: "UTC",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(value);
-}
 
 export default async function FinancialSnapshotsPage({
   searchParams,
@@ -222,7 +144,7 @@ export default async function FinancialSnapshotsPage({
               </div>
             </fieldset>
 
-            {fieldGroups.map((group) => (
+            {financialSnapshotFieldGroups.map((group) => (
               <fieldset key={group.title}>
                 <legend className="text-sm font-semibold text-slate-950">
                   {group.title}
@@ -239,7 +161,6 @@ export default async function FinancialSnapshotsPage({
                         name={field.name}
                         type="number"
                         step="any"
-                        placeholder={field.placeholder}
                       />
                     </label>
                   ))}
@@ -292,7 +213,7 @@ export default async function FinancialSnapshotsPage({
                             {snapshot.fiscalYear} {snapshot.fiscalPeriod}
                           </h4>
                           <time className="text-sm text-slate-500">
-                            {formatDate(snapshot.periodEndDate)}
+                            {formatPeriodEndDate(snapshot.periodEndDate)}
                           </time>
                         </div>
 
@@ -338,7 +259,7 @@ export default async function FinancialSnapshotsPage({
                             全指標を表示
                           </summary>
                           <dl className="mt-4 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
-                            {fieldGroups.flatMap((group) =>
+                            {financialSnapshotFieldGroups.flatMap((group) =>
                               group.fields.map((field) => (
                                 <div key={field.name}>
                                   <dt className="text-slate-500">
