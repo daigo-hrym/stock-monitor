@@ -14,11 +14,20 @@ enum DecisionType {
   EXIT
 }
 
+enum ResearchThemeStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
 model Company {
   id                  String               @id @default(cuid())
   name                String
   ticker              String
   exchange            String
+  industry            String               @default("")
+  currency            String               @default("JPY")
   description         String?
   researchThemes      ResearchTheme[]
   financialSnapshots  FinancialSnapshot[]
@@ -31,12 +40,16 @@ model Company {
 }
 
 model ResearchTheme {
-  id          String    @id @default(cuid())
-  name        String    @unique
-  description String?
-  companies   Company[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id             String              @id @default(cuid())
+  title          String              @unique
+  purpose        String
+  searchCriteria String
+  status         ResearchThemeStatus @default(DRAFT)
+  companies      Company[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([status])
 }
 
 model FinancialSnapshot {

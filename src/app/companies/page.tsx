@@ -1,19 +1,155 @@
 import type { Metadata } from "next";
+import { createCompany } from "./actions";
+import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
+import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
   title: "Companies",
 };
 
-export default function CompaniesPage() {
+type CompaniesPageProps = {
+  searchParams: Promise<{
+    error?: string;
+    success?: string;
+  }>;
+};
+
+const inputClassName =
+  "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition focus:border-cyan-600 focus:ring-2 focus:ring-cyan-100";
+
+export default async function CompaniesPage({
+  searchParams,
+}: CompaniesPageProps) {
+  const [companies, message] = await Promise.all([
+    prisma.company.findMany({
+      orderBy: [{ createdAt: "desc" }, { name: "asc" }],
+    }),
+    searchParams,
+  ]);
+
   return (
     <div className="space-y-8">
       <PageHeader
         title="Companies"
         description="調査対象の企業情報、財務スナップショット、投資判断を整理します。"
       />
-      <section className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
-        登録されている企業はありません。
+
+      <FormMessage error={message.error} success={message.success} />
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-semibold text-slate-950">会社を登録</h2>
+        <form action={createCompany} className="mt-5 grid gap-4 md:grid-cols-2">
+          <label className="text-sm font-medium text-slate-700">
+            証券コード
+            <input
+              className={inputClassName}
+              name="ticker"
+              placeholder="7203"
+              maxLength={20}
+              required
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            会社名
+            <input
+              className={inputClassName}
+              name="name"
+              placeholder="トヨタ自動車"
+              maxLength={120}
+              required
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            市場
+            <input
+              className={inputClassName}
+              name="exchange"
+              placeholder="TSE"
+              maxLength={40}
+              required
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            業種
+            <input
+              className={inputClassName}
+              name="industry"
+              placeholder="輸送用機器"
+              maxLength={80}
+              required
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            通貨
+            <input
+              className={inputClassName}
+              name="currency"
+              placeholder="JPY"
+              defaultValue="JPY"
+              maxLength={3}
+              required
+            />
+          </label>
+          <div className="flex items-end">
+            <button
+              type="submit"
+              className="w-full rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+            >
+              登録する
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-slate-950">会社一覧</h2>
+          <span className="text-sm text-slate-500">{companies.length}件</span>
+        </div>
+
+        {companies.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
+            登録されている会社はありません。
+          </div>
+        ) : (
+          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <thead className="bg-slate-50 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                  <tr>
+                    <th className="px-5 py-3">証券コード</th>
+                    <th className="px-5 py-3">会社名</th>
+                    <th className="px-5 py-3">市場</th>
+                    <th className="px-5 py-3">業種</th>
+                    <th className="px-5 py-3">通貨</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {companies.map((company) => (
+                    <tr key={company.id}>
+                      <td className="px-5 py-4 font-medium text-slate-950">
+                        {company.ticker}
+                      </td>
+                      <td className="px-5 py-4 text-slate-700">
+                        {company.name}
+                      </td>
+                      <td className="px-5 py-4 text-slate-600">
+                        {company.exchange}
+                      </td>
+                      <td className="px-5 py-4 text-slate-600">
+                        {company.industry}
+                      </td>
+                      <td className="px-5 py-4 text-slate-600">
+                        {company.currency}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
