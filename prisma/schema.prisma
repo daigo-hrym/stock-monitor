@@ -53,28 +53,41 @@ model ResearchTheme {
 }
 
 model FinancialSnapshot {
-  id                String   @id @default(cuid())
-  companyId         String
-  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  periodEnd         DateTime
-  periodType        String
-  currency          String
-  revenue           Decimal?
-  operatingIncome   Decimal?
-  netIncome         Decimal?
-  totalAssets       Decimal?
-  totalLiabilities  Decimal?
-  equity            Decimal?
-  operatingCashFlow Decimal?
-  freeCashFlow      Decimal?
-  eps               Decimal?
-  roe               Decimal?
-  operatingMargin   Decimal?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id                           String   @id @default(cuid())
+  companyId                    String
+  company                      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  fiscalYear                   Int
+  fiscalPeriod                 String
+  periodEndDate                DateTime
+  revenue                      Decimal?
+  operatingProfit              Decimal?
+  operatingMargin              Decimal?
+  roa                          Decimal?
+  stockPrice                   Decimal?
+  sharesOutstanding            Decimal?
+  eps                          Decimal?
+  per                          Decimal?
+  pbr                          Decimal?
+  operatingCashFlow            Decimal?
+  investingCashFlow            Decimal?
+  freeCashFlow                 Decimal?
+  financingCashFlow            Decimal?
+  dividendPerShare             Decimal?
+  payoutRatio                  Decimal?
+  debtRatio                    Decimal?
+  equityRatio                  Decimal?
+  accountsReceivable           Decimal?
+  accountsReceivableSalesRatio Decimal?
+  inventory                    Decimal?
+  inventorySalesRatio          Decimal?
+  buybackAmount                Decimal?
+  buybackShares                Decimal?
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
 
-  @@unique([companyId, periodEnd, periodType])
-  @@index([periodEnd])
+  @@unique([companyId, fiscalYear, fiscalPeriod])
+  @@index([companyId, periodEndDate])
+  @@index([periodEndDate])
 }
 
 model InvestmentDecision {
