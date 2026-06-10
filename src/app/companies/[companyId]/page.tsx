@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { FinancialSnapshot } from "@/generated/prisma/client";
+import { MockFinancialAnalysis } from "@/components/mock-financial-analysis";
+import { analyzeFinancialSnapshots } from "@/domain/financial-analysis";
 import {
   financialSnapshotFieldGroups,
   formatDecimal,
@@ -50,6 +52,8 @@ export default async function CompanyDetailPage({
     notFound();
   }
 
+  const analysisResults = analyzeFinancialSnapshots(company.financialSnapshots);
+
   return (
     <div className="space-y-8">
       <Link
@@ -87,6 +91,8 @@ export default async function CompanyDetailPage({
           </div>
         </dl>
       </header>
+
+      <MockFinancialAnalysis results={analysisResults} />
 
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
