@@ -1,0 +1,165 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { DecisionType } from "@/generated/prisma/enums";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+
+const allowedDecisions = new Set<string>(Object.values(DecisionType));
+
+function getText(formData: FormData, key: string) {
+  return String(formData.get(key) ?? "").trim();
+}
+
+function redirectWithMessage(
+  companyId: string,
+  type: "error" | "success",
+  message: string,
+): never {
+  redirect(`/companies/${companyId}?${type}=${encodeURIComponent(message)}`);
+}
+
+function parseOptionalDecimal(value: string) {
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return new Prisma.Decimal(value);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function createInvestmentDecision(
+  companyId: string,
+  formData: FormData,
+) {
+  const decision = getText(formData, "decision");
+  const decisionDateText = getText(formData, "decisionDate");
+  const decisionPrice = parseOptionalDecimal(
+    getText(formData, "decisionPrice"),
+  );
+  const reason = getText(formData, "reason");
+
+  if (!allowedDecisions.has(decision)) {
+    redirectWithMessage(companyId, "error", "投資判断が無効です。");
+  }
+
+  if (!decisionDateText || !reason) {
+    redirectWithMessage(
+      companyId,
+      "error",
+      "判断日と判断理由を入力してください。",
+    );
+  }
+
+  if (reason.length > 3000) {
+    redirectWithMessage(companyId, "error", "判断理由が長すぎます。");
+  }
+
+  if (decisionPrice === undefined) {
+    redirectWithMessage(companyId, "error", "判断価格が無効です。");
+  }
+
+  const decisionDate = new Date(`${decisionDateText}T00:00:00.000Z`);
+  if (Number.isNaN(decisionDate.getTime())) {
+    redirectWithMessage(companyId, "error", "判断日が無効です。");
+  }
+
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { id: true, currency: true },
+  });
+
+  if (!company) {
+    redirectWithMessage(companyId, "error", "会社が見つかりません。");
+  }
+
+  await prisma.investmentDecision.create({
+    data: {
+      companyId,
+      decision: decision as DecisionType,
+      decisionDate,
+      decisionPrice,
+      reason,
+      currency: decisionPrice === null ? null : company.currency,
+    },
+  });
+
+  revalidatePath(`/companies/${companyId}`);
+  redirectWithMessage(companyId, "success", "投資判断を登録しました。");
+}
+
+export async function createInvestmentThesis(
+  companyId: string,
+  formData: FormData,
+) {
+  const investmentDecisionId = getText(formData, "investmentDecisionId");
+  const fields = {
+    thesis: getText(formData, "thesis"),
+    expectedScenario: getText(formData, "expectedScenario"),
+    riskScenario: getText(formData, "riskScenario"),
+    exitStrategy: getText(formData, "exitStrategy"),
+    profitTakingCondition: getText(formData, "profitTakingCondition"),
+    lossCutCondition: getText(formData, "lossCutCondition"),
+    thesisBreakCondition: getText(formData, "thesisBreakCondition"),
+    watchKpis: getText(formData, "watchKpis"),
+  };
+
+  if (!investmentDecisionId || Object.values(fields).some((value) => !value)) {
+    redirectWithMessage(
+      companyId,
+      "error",
+      "投資仮説のすべての項目を入力してください。",
+    );
+  }
+
+  if (Object.values(fields).some((value) => value.length > 3000)) {
+    redirectWithMessage(companyId, "error", "投資仮説の入力値が長すぎます。");
+  }
+
+  const decision = await prisma.investmentDecision.findFirst({
+    where: {
+      id: investmentDecisionId,
+      companyId,
+      decision: {
+        in: [DecisionType.BUY, DecisionType.MONITOR],
+      },
+    },
+    select: {
+      id: true,
+      investmentThesis: {
+        select: { id: true },
+      },
+    },
+  });
+
+  if (!decision) {
+    redirectWithMessage(
+      companyId,
+      "error",
+      "BUYまたはMONITORの判断を選択してください。",
+    );
+  }
+
+  if (decision.investmentThesis) {
+    redirectWithMessage(
+      companyId,
+      "error",
+      "選択した判断には既に投資仮説があります。",
+    );
+  }
+
+  await prisma.investmentThesis.create({
+    data: {
+      companyId,
+      investmentDecisionId,
+      ...fields,
+    },
+  });
+
+  revalidatePath(`/companies/${companyId}`);
+  redirectWithMessage(companyId, "success", "投資仮説を登録しました。");
+}

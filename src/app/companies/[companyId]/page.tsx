@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { FinancialSnapshot } from "@/generated/prisma/client";
+import { DecisionType } from "@/generated/prisma/enums";
+import { FormMessage } from "@/components/form-message";
+import { InvestmentDecisionSection } from "@/components/investment-decision-section";
+import { InvestmentThesisSection } from "@/components/investment-thesis-section";
 import { MockFinancialAnalysis } from "@/components/mock-financial-analysis";
 import { analyzeFinancialSnapshots } from "@/domain/financial-analysis";
 import {
@@ -14,6 +18,10 @@ import { prisma } from "@/lib/prisma";
 type CompanyDetailPageProps = {
   params: Promise<{
     companyId: string;
+  }>;
+  searchParams: Promise<{
+    error?: string;
+    success?: string;
   }>;
 };
 
@@ -33,35 +41,67 @@ export async function generateMetadata({
 
 export default async function CompanyDetailPage({
   params,
+  searchParams,
 }: CompanyDetailPageProps) {
   const { companyId } = await params;
-  const company = await prisma.company.findUnique({
-    where: { id: companyId },
-    include: {
-      financialSnapshots: {
-        orderBy: [
-          { periodEndDate: "asc" },
-          { fiscalYear: "asc" },
-          { fiscalPeriod: "asc" },
-        ],
+  const [company, message] = await Promise.all([
+    prisma.company.findUnique({
+      where: { id: companyId },
+      include: {
+        financialSnapshots: {
+          orderBy: [
+            { periodEndDate: "asc" },
+            { fiscalYear: "asc" },
+            { fiscalPeriod: "asc" },
+          ],
+        },
+        investmentDecisions: {
+          include: {
+            investmentThesis: {
+              select: { id: true },
+            },
+          },
+          orderBy: [{ decisionDate: "desc" }, { createdAt: "desc" }],
+        },
+        investmentTheses: {
+          include: {
+            investmentDecision: {
+              select: {
+                id: true,
+                decision: true,
+                decisionDate: true,
+              },
+            },
+          },
+          orderBy: [{ createdAt: "desc" }],
+        },
       },
-    },
-  });
+    }),
+    searchParams,
+  ]);
 
   if (!company) {
     notFound();
   }
 
   const analysisResults = analyzeFinancialSnapshots(company.financialSnapshots);
+  const eligibleDecisions = company.investmentDecisions.filter(
+    (decision) =>
+      (decision.decision === DecisionType.BUY ||
+        decision.decision === DecisionType.MONITOR) &&
+      !decision.investmentThesis,
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <Link
         href="/companies"
         className="inline-flex text-sm font-medium text-cyan-700 hover:text-cyan-900 hover:underline"
       >
         ← Companiesへ戻る
       </Link>
+
+      <FormMessage error={message.error} success={message.success} />
 
       <header className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <p className="text-xs font-semibold tracking-[0.18em] text-cyan-700 uppercase">
@@ -154,6 +194,17 @@ export default async function CompanyDetailPage({
           </div>
         )}
       </section>
+
+      <InvestmentDecisionSection
+        companyId={company.id}
+        decisions={company.investmentDecisions}
+      />
+
+      <InvestmentThesisSection
+        companyId={company.id}
+        eligibleDecisions={eligibleDecisions}
+        theses={company.investmentTheses}
+      />
     </div>
   );
 }

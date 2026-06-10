@@ -32,6 +32,7 @@ model Company {
   researchThemes      ResearchTheme[]
   financialSnapshots  FinancialSnapshot[]
   investmentDecisions InvestmentDecision[]
+  investmentTheses    InvestmentThesis[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
@@ -91,17 +92,38 @@ model FinancialSnapshot {
 }
 
 model InvestmentDecision {
-  id          String       @id @default(cuid())
-  companyId   String
-  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  decision    DecisionType
-  rationale   String
-  targetPrice Decimal?
-  currency    String?
-  decidedAt   DateTime     @default(now())
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id               String            @id @default(cuid())
+  companyId        String
+  company          Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  decision         DecisionType
+  reason           String            @map("rationale")
+  decisionPrice    Decimal?          @map("targetPrice")
+  currency         String?
+  decisionDate     DateTime          @default(now()) @map("decidedAt")
+  investmentThesis InvestmentThesis?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
-  @@index([companyId, decidedAt])
+  @@index([companyId, decisionDate])
   @@index([decision])
+}
+
+model InvestmentThesis {
+  id                    String             @id @default(cuid())
+  companyId             String
+  company               Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  investmentDecisionId  String             @unique
+  investmentDecision    InvestmentDecision @relation(fields: [investmentDecisionId], references: [id], onDelete: Cascade)
+  thesis                String
+  expectedScenario      String
+  riskScenario          String
+  exitStrategy          String
+  profitTakingCondition String
+  lossCutCondition      String
+  thesisBreakCondition  String
+  watchKpis             String
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([companyId, createdAt])
 }
