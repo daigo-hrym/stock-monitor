@@ -2,16 +2,19 @@
 
 株式リサーチ、投資仮説管理、経過観察、当初仮説とのギャップ分析を行う、個人用のLocal-first investment thesis OSです。
 
-## MVP 1.1
+## MVP 1.2
 
-MVP 1.1のテーマは **Input efficiency and comparison enhancement** です。MVP 1.0の投資仮説管理フローに、CSV一括登録、基本データの編集・削除、複数企業の比較機能を追加しています。
+MVP 1.2のテーマは **Company Card analysis and learning experience** です。
+
+MVP 1.1までの入力・比較機能に、Company CardのScoreやBadgeを理解するための説明、Dictionary、企業間のスコア差分説明、各画面を横断する学習導線を追加しています。
 
 - ローカル実行を前提としたNext.js Webアプリ
 - SQLiteによるデータ保存
 - Mock / ルールベースの財務分析と仮説ギャップ分析
-- Company Card Galleryによる企業特性の可視化
 - CSV Importと編集・削除による入力効率改善
 - Company Comparisonによる候補企業の横比較
+- Company Cardによる企業特性と分析進捗の可視化
+- Score / Badgeの算出根拠と学習用Dictionary
 - 外部財務API、OpenAI API、クラウドサービスは未接続
 
 ## 設計思想
@@ -20,7 +23,7 @@ MVP 1.1のテーマは **Input efficiency and comparison enhancement** です。
 - AIは候補抽出、根拠整理、財務分析、仮説との差分検知を支援する
 - BUY / MONITOR / PASS / EXITは人間が判断する
 - 当初仮説と現在状況のギャップを継続的に確認する
-- スコア、Badge、通知、比較ハイライトは投資助言ではなく、確認観点の可視化として扱う
+- Score、Badge、通知、比較ハイライトは投資助言ではなく、分析可視化・学習補助・確認観点の提示として扱う
 - ランニングコストを抑えるため、現時点ではローカル実行、SQLite、Mock分析を使用する
 
 ## 技術構成
@@ -65,7 +68,59 @@ MVP 1.1のテーマは **Input efficiency and comparison enhancement** です。
 - Research Theme edit / delete
 - Company Comparison
 
+### MVP 1.2
+
+- Company Card Score / Badge Explanation
+- Score / Badge Dictionary
+- Company Comparison Score Difference Explanation
+- Company Card / Gallery / Comparison / Dictionary間の学習導線
+
 Company削除は、Financial Snapshot、Investment Decision、Investment Thesis、Observation Logなどの関連データがある場合は実行できません。関連データを意図せず失わないため、cascade deleteは使用していません。
+
+## MVP 1.2の使い方
+
+### Company詳細
+
+Company Card付近の `Score & Badges` から、そのCompany固有の算出結果を確認できます。
+
+- Scoreを構成するpositive / neutral / warning / insufficient data要因
+- Scoreに関連する財務指標
+- Badgeが付与された理由
+- Badgeに関連する財務指標やGap Analysis項目
+
+Score名またはBadge名から、Dictionaryの該当定義へ移動できます。
+
+### Dictionary
+
+左ナビの `Dictionary` から、全ScoreとBadgeの共通定義を確認できます。
+
+- Scoreが何を測るか
+- positive / warning signalの例
+- データ不足になる例
+- Badgeが表示される条件
+- 関連指標
+- 次に確認すべき内容
+
+キーワード検索、Score / Badge切り替え、Badge typeフィルターを利用できます。
+
+### Company Comparison
+
+左ナビの `Comparison` で2社から5社を選択します。
+
+- 最新Financial Snapshotと前期変化率
+- Company Card Stats
+- strongest / weakest Company
+- score spread
+- スコア差の理由
+- データ不足のCompany
+- positive / warning Badgeの違い
+- 次に確認すべき指標
+
+Score Difference ExplanationからDictionaryへ移動し、比較に使われたScoreやBadgeの共通定義を確認できます。
+
+### Gallery
+
+左ナビの `Gallery` から全Company Cardを検索・絞り込みできます。画面上部のDictionaryリンクから、Galleryに表示されるScoreやBadgeの意味を確認できます。
 
 ## ローカル起動
 
@@ -125,13 +180,15 @@ Company名、Financial Snapshot、株価、投資判断、投資仮説、Observa
 3. Companiesで分析対象のCompanyを登録する
 4. Financial Snapshotsを手入力またはCSVで2期以上登録する
 5. Company詳細で財務推移とMock Financial Analysisを確認する
-6. 人間がInvestment Decisionと判断理由を登録する
-7. BUYまたはMONITORの場合はInvestment Thesisを登録する
-8. Observation Logへ現在状況と所見を記録する
-9. Mock Gap Analysis、Staleness、Next Actionを確認する
-10. WatchlistとNotificationsで監視対象を横断確認する
-11. GalleryでCompany Cardを検索・絞り込みする
-12. Comparisonで複数Companyを横比較する
+6. Company CardのScore / Badge Explanationを確認する
+7. DictionaryでScoreやBadgeの共通定義を学ぶ
+8. 人間がInvestment Decisionと判断理由を登録する
+9. BUYまたはMONITORの場合はInvestment Thesisを登録する
+10. Observation Logへ現在状況と所見を記録する
+11. Mock Gap Analysis、Staleness、Next Actionを確認する
+12. WatchlistとNotificationsで監視対象を横断確認する
+13. GalleryでCompany Cardを検索・絞り込みする
+14. Comparisonで複数Companyの財務・Score・Badge差分を確認する
 
 Financial Snapshotの金額項目は、ユーザーが入力した単位に依存します。同一企業・比較期間では同じ単位を使用してください。
 
@@ -186,18 +243,6 @@ Financial Snapshotsページの `Import Financial Snapshots from CSV` からCSV�
 - エラーが1件でもあればDBを変更しない
 - 既存Snapshotの上書きやskip duplicatesは行わない
 
-## Company Comparison
-
-左ナビの `Comparison` から利用できます。
-
-1. 比較対象を2社から5社選択する
-2. 最新Financial Snapshotと、取得可能な場合は前期からの変化率を確認する
-3. Growth、Profitability、Cash Power、SafetyなどのCompany Card Statsを横比較する
-4. Comparison SummaryでCash Power、Safety、Valuation Heat、データ不足を確認する
-5. 必要に応じてCompany詳細へ戻り、財務推移、仮説、Observation Logを確認する
-
-比較表は、方向性が比較的明確な指標だけを軽くハイライトします。PER、PBR、Debt Ratioなどは低い値を比較対象とし、収益性やCash Flowなどは高い値を比較対象とします。ただし、業種差、企業規模、会計方針、成長段階を考慮した推奨順位ではありません。
-
 ## 検証コマンド
 
 ```bash
@@ -230,7 +275,6 @@ git diff --check
 
 ## Roadmap
 
-- **MVP 1.2**: richer company card analysis / score explanation / badge explanation
 - **MVP 1.3**: notification persistence / score history
 - **MVP 1.4**: OpenAI API analysis
 - **MVP 1.5**: scheduled local analysis
@@ -238,4 +282,4 @@ git diff --check
 
 ## Disclaimer
 
-本アプリの分析、スコア、Badge、通知、比較結果、サンプルデータは投資助言ではありません。最終的な投資判断とその責任は人間にあります。
+本アプリの分析、Score、Badge、通知、比較結果、Dictionary、サンプルデータは投資助言ではありません。これらは分析状況の可視化、学習、確認観点の整理を目的としています。最終的な投資判断とその責任は人間にあります。
