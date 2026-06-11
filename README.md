@@ -1,25 +1,27 @@
 # stock-thesis-monitor
 
-株式リサーチ、投資仮説、経過観察、当初仮説とのギャップを継続管理する、個人用のLocal-first investment thesis OSです。
+株式リサーチ、投資仮説管理、経過観察、当初仮説とのギャップ分析を行う、個人用のLocal-first investment thesis OSです。
 
-## MVP 1.0
+## MVP 1.1
 
-MVP 1.0は、企業情報と財務推移を記録し、人間の投資判断・仮説・観察ログを一つの流れで管理できるローカルWebアプリです。分析管理の進捗と企業の特徴はCompany Cardとして可視化し、Galleryから横断的に探索できます。
+MVP 1.1のテーマは **Input efficiency and comparison enhancement** です。MVP 1.0の投資仮説管理フローに、CSV一括登録、基本データの編集・削除、複数企業の比較機能を追加しています。
 
-- ローカル実行を前提とするLocal-first構成
+- ローカル実行を前提としたNext.js Webアプリ
 - SQLiteによるデータ保存
-- Company Card Galleryによる企業の探索・可視化
-- Mock / ルールベースによる財務分析と仮説ギャップ分析
-- 外部財務API、OpenAI API、クラウドサービスには未接続
+- Mock / ルールベースの財務分析と仮説ギャップ分析
+- Company Card Galleryによる企業特性の可視化
+- CSV Importと編集・削除による入力効率改善
+- Company Comparisonによる候補企業の横比較
+- 外部財務API、OpenAI API、クラウドサービスは未接続
 
 ## 設計思想
 
 - AIやMock分析は最終投資判断を行わない
-- AIは将来的に候補抽出、根拠整理、財務分析、仮説との差分検知を支援する
+- AIは候補抽出、根拠整理、財務分析、仮説との差分検知を支援する
 - BUY / MONITOR / PASS / EXITは人間が判断する
 - 当初仮説と現在状況のギャップを継続的に確認する
-- スコア、Badge、通知は投資助言ではなく、確認観点と分析管理状況の可視化として扱う
-- ランニングコストを抑えるため、MVP 1.0はローカル実行、SQLite、Mock分析を採用する
+- スコア、Badge、通知、比較ハイライトは投資助言ではなく、確認観点の可視化として扱う
+- ランニングコストを抑えるため、現時点ではローカル実行、SQLite、Mock分析を使用する
 
 ## 技術構成
 
@@ -33,25 +35,37 @@ MVP 1.0は、企業情報と財務推移を記録し、人間の投資判断・�
 
 ## 実装済み機能
 
-- **Dashboard / Today’s Review**: 監視対象数、通知、不足データ、最近のCompany・Observationを表示
-- **Research**: Research Themeの登録と一覧表示
-- **Companies**: Companyの登録、一覧、詳細表示
-- **Financial Snapshots**: 決算期別財務指標の登録と一覧表示
-- **Financial Snapshot CSV Import**: tickerでCompanyを照合し、複数期の財務データを一括登録
-- **Financial Trend Comparison**: Company別に複数期の財務指標を横並び比較
-- **Mock Financial Analysis**: 財務推移をルールベースで分析
-- **Investment Decision**: BUY / MONITOR / PASS / EXITと判断理由を記録
-- **Investment Thesis**: 期待・リスクシナリオ、出口戦略、仮説崩壊条件、監視KPIを記録
-- **Observation Logs**: 仮説に対する現在状況と人間のメモを記録
-- **Mock Gap Analysis**: 財務、仮説、観察ログから確認すべきギャップを生成
-- **Watchlist**: 最新判断がBUYまたはMONITORのCompanyを一覧表示
-- **Notifications**: 動的通知ページとseverity別件数付き通知ベル
-- **Next Actions**: Companyごとに次に行うべき登録・確認アクションを提示
-- **Observation Staleness**: 最新観察日と経過日数を表示し、30日以上をstaleとして識別
-- **Company Cards**: 財務特性、分析進捗、Badge、Thesis / Gap Statusをカード化
-- **Gallery Filters**: キーワード、属性、Badge、Status、Level、Watchlist等でカードを絞り込み
-- **Empty States**: 新規環境や不足データに応じて理由と次アクションを表示
-- **Seed Data**: Watchlist、Notifications、Galleryを確認できるサンプルデータ
+### MVP 1.0
+
+- Dashboard / Today's Review
+- Research Theme管理
+- Company管理
+- Financial Snapshot管理
+- Financial Trend Comparison
+- Mock Financial Analysis
+- Investment Decision
+- Investment Thesis
+- Observation Logs
+- Mock Gap Analysis
+- Watchlist
+- Notifications Bell / Notifications page
+- Next Actions
+- Observation Staleness
+- Company Cards
+- Gallery filters
+- Empty States
+- Seed Data
+
+### MVP 1.1
+
+- Financial Snapshot CSV Import
+- CSV template download
+- Financial Snapshot edit / delete
+- Company edit / delete
+- Research Theme edit / delete
+- Company Comparison
+
+Company削除は、Financial Snapshot、Investment Decision、Investment Thesis、Observation Logなどの関連データがある場合は実行できません。関連データを意図せず失わないため、cascade deleteは使用していません。
 
 ## ローカル起動
 
@@ -80,7 +94,7 @@ DATABASE_URL="file:./dev.db"
 npx prisma migrate dev
 ```
 
-4. 必要に応じてMVP確認用のSeedデータを投入します。
+4. 必要に応じて動作確認用のSeed Dataを投入します。
 
 ```bash
 npm run db:seed
@@ -92,7 +106,7 @@ npm run db:seed
 npm run dev
 ```
 
-ブラウザで`http://localhost:3000`を開きます。
+ブラウザで `http://localhost:3000` を開きます。
 
 ## Seed Data
 
@@ -102,31 +116,28 @@ npm run db:seed
 
 Seedは対象サンプルCompany（`7203 / TSE`、`6758 / TSE`）を削除して再投入するため、繰り返し実行できます。その他のCompanyは削除しません。
 
-Company名と証券コードは画面確認用の例です。Financial Snapshot、株価、投資判断、投資仮説、Observation Logは実際の企業開示や市場データではなく、動作確認用の架空・概算値です。投資判断には利用しないでください。
-
-投入後は、Dashboard、Watchlist、Notifications、Company詳細、Galleryの主要導線を確認できます。
+Company名、Financial Snapshot、株価、投資判断、投資仮説、Observation Logは、画面確認用の架空または概算サンプルです。実際の企業開示や市場データではなく、投資判断には利用できません。
 
 ## 基本利用フロー
 
-1. DashboardのToday’s ReviewとNext Actionsを確認する
+1. DashboardでToday's ReviewとNext Actionsを確認する
 2. Researchで調査テーマと検索条件を登録する
 3. Companiesで分析対象のCompanyを登録する
-4. Financial SnapshotsをCompanyごとに2期以上登録する
+4. Financial Snapshotsを手入力またはCSVで2期以上登録する
 5. Company詳細で財務推移とMock Financial Analysisを確認する
 6. 人間がInvestment Decisionと判断理由を登録する
-7. BUYまたはMONITORの判断にInvestment Thesisを登録する
-8. Observation Logへ現在状況と人間の所見を記録する
+7. BUYまたはMONITORの場合はInvestment Thesisを登録する
+8. Observation Logへ現在状況と所見を記録する
 9. Mock Gap Analysis、Staleness、Next Actionを確認する
 10. WatchlistとNotificationsで監視対象を横断確認する
 11. GalleryでCompany Cardを検索・絞り込みする
+12. Comparisonで複数Companyを横比較する
 
-## 財務データの入力単位
-
-Financial Snapshotの金額項目はユーザーが入力した単位に依存します。同一企業・比較期間では同じ単位を使用してください。
+Financial Snapshotの金額項目は、ユーザーが入力した単位に依存します。同一企業・比較期間では同じ単位を使用してください。
 
 ## Financial Snapshot CSV Import
 
-Financial Snapshotsページの`Import Financial Snapshots from CSV`からCSVをアップロードできます。テンプレートは画面内のリンク、または`/templates/financial-snapshots-template.csv`から取得できます。
+Financial Snapshotsページの `Import Financial Snapshots from CSV` からCSVをアップロードできます。テンプレートは画面内のリンク、または `/templates/financial-snapshots-template.csv` からダウンロードできます。
 
 ### 必須列
 
@@ -161,9 +172,31 @@ Financial Snapshotsページの`Import Financial Snapshots from CSV`からCSVを
 - `buybackAmount`
 - `buybackShares`
 
-`ticker`は登録済みCompanyと照合します。未登録、または同じtickerが複数市場に存在してCompanyを特定できない場合はエラーです。`periodEndDate`は`YYYY-MM-DD`形式で入力し、省略時は`fiscalYear-12-31`を補完します。
+### Importルール
 
-Importは全件成功方式です。Decimal変換、日付、必須値、CSV内重複、既存の`Company + fiscalYear + fiscalPeriod`を全行検証し、エラーが1件でもあればDBを変更しません。既存データの上書きやskipは行いません。
+- `ticker`で登録済みCompanyと紐付ける
+- 未登録tickerはエラーにし、Companyを自動作成しない
+- 同じtickerが複数市場に存在し、Companyを特定できない場合はエラーにする
+- `periodEndDate`は`YYYY-MM-DD`形式で入力する
+- `periodEndDate`省略時は`fiscalYear-12-31`を補完する
+- Decimalへ変換できない値はエラーにする
+- CSV内の同一Company + `fiscalYear` + `fiscalPeriod`重複はエラーにする
+- DBに同じSnapshotが存在する場合もエラーにする
+- 全行の検証に成功した場合のみ登録する
+- エラーが1件でもあればDBを変更しない
+- 既存Snapshotの上書きやskip duplicatesは行わない
+
+## Company Comparison
+
+左ナビの `Comparison` から利用できます。
+
+1. 比較対象を2社から5社選択する
+2. 最新Financial Snapshotと、取得可能な場合は前期からの変化率を確認する
+3. Growth、Profitability、Cash Power、SafetyなどのCompany Card Statsを横比較する
+4. Comparison SummaryでCash Power、Safety、Valuation Heat、データ不足を確認する
+5. 必要に応じてCompany詳細へ戻り、財務推移、仮説、Observation Logを確認する
+
+比較表は、方向性が比較的明確な指標だけを軽くハイライトします。PER、PBR、Debt Ratioなどは低い値を比較対象とし、収益性やCash Flowなどは高い値を比較対象とします。ただし、業種差、企業規模、会計方針、成長段階を考慮した推奨順位ではありません。
 
 ## 検証コマンド
 
@@ -172,36 +205,37 @@ npm run build
 npm run lint
 npx prisma validate
 npx prisma migrate status
+git diff --check
 ```
 
 `npm run build`はPrisma Client生成後にNext.jsの本番ビルドを実行します。
 
 ## Git運用
 
-- `.env`、SQLite実DB（`*.db`）、生成Prisma Clientはコミットしない
+- `.env`、SQLite実DB（`*.db`）、生成済みPrisma Clientはコミットしない
 - `.env.example`、`prisma/schema.prisma`、`prisma/migrations/`、`prisma/seed.ts`はコミットする
 - schema変更時はmigrationを作成し、schemaとmigrationを同じコミットに含める
-- buildとlintが成功した状態で、機能単位のコミットを作成する
+- build、lint、Prisma検証が成功した状態で機能単位のコミットを作成する
 
-## MVP 1.0未実装
+## 未実装
 
-- OpenAI APIによる分析
-- 外部財務データAPI連携
-- CSVインポート
-- NotificationのDB永続化と既読管理
-- 定期分析・スケジュール実行
-- 認証・ユーザー管理
-- クラウドデプロイ
+- OpenAI API analysis
+- External financial data API
+- Notification persistence
+- Score history
+- Scheduled analysis
+- Authentication
+- Cloud deployment
+- External IR data integration
 
 ## Roadmap
 
-- **MVP 1.1**: CSV import / input efficiency
-- **MVP 1.2**: comparison and richer company card analysis
-- **MVP 1.3**: notification and score history
+- **MVP 1.2**: richer company card analysis / score explanation / badge explanation
+- **MVP 1.3**: notification persistence / score history
 - **MVP 1.4**: OpenAI API analysis
 - **MVP 1.5**: scheduled local analysis
 - **MVP 2.0**: external financial data / IR integration
 
 ## Disclaimer
 
-本アプリの分析、スコア、Badge、通知、サンプルデータは投資助言ではありません。最終的な投資判断とその責任は人間にあります。
+本アプリの分析、スコア、Badge、通知、比較結果、サンプルデータは投資助言ではありません。最終的な投資判断とその責任は人間にあります。
