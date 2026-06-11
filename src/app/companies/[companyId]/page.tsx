@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { FinancialSnapshot } from "@/generated/prisma/client";
 import { DecisionType } from "@/generated/prisma/enums";
 import { CompanyCard } from "@/components/company-card";
+import { CompanyCardExplanations } from "@/components/company-card-explanations";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { InvestmentDecisionSection } from "@/components/investment-decision-section";
@@ -209,6 +210,7 @@ export default async function CompanyDetailPage({
         className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
       >
         <SectionLink href="#company-card" label="Company Card" />
+        <SectionLink href="#card-explanations" label="Score & Badges" />
         <SectionLink href="#financials" label="Financials" />
         <SectionLink href="#decision" label="Decision" />
         <SectionLink href="#thesis" label="Thesis" />
@@ -224,6 +226,10 @@ export default async function CompanyDetailPage({
 
       <div id="company-card" className="scroll-mt-6">
         <CompanyCard card={companyCard} />
+      </div>
+
+      <div id="card-explanations" className="scroll-mt-6">
+        <CompanyCardExplanations card={companyCard} />
       </div>
 
       <div id="mock-financial-analysis" className="scroll-mt-6">
