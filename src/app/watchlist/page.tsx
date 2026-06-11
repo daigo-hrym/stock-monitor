@@ -2,17 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DecisionType } from "@/generated/prisma/enums";
 import { PageHeader } from "@/components/page-header";
-import { decimalToNumber } from "@/domain/financial-analysis";
-import {
-  analyzeThesisGap,
-  summarizeThesisGapStatus,
-  type ThesisGapAnalysisStatus,
-} from "@/domain/thesis-gap-analysis";
+import type { ThesisGapAnalysisStatus } from "@/domain/thesis-gap-analysis";
 import {
   formatDecimal,
   formatPeriodEndDate,
 } from "@/lib/financial-snapshot";
-import { prisma } from "@/lib/prisma";
+import { getWatchlistItems } from "@/lib/watchlist-data";
 
 export const metadata: Metadata = {
   title: "Watchlist",
@@ -35,72 +30,7 @@ const decisionStyles: Record<DecisionType, string> = {
 };
 
 export default async function WatchlistPage() {
-  const companies = await prisma.company.findMany({
-    include: {
-      investmentDecisions: {
-        include: {
-          investmentThesis: {
-            include: {
-              observationLogs: {
-                orderBy: [{ observedAt: "desc" }, { createdAt: "desc" }],
-              },
-            },
-          },
-        },
-        orderBy: [{ decisionDate: "desc" }, { createdAt: "desc" }],
-      },
-      financialSnapshots: {
-        orderBy: [
-          { periodEndDate: "desc" },
-          { fiscalYear: "desc" },
-          { fiscalPeriod: "desc" },
-        ],
-        take: 2,
-      },
-    },
-    orderBy: [{ name: "asc" }, { ticker: "asc" }],
-  });
-
-  const watchlistItems = companies.flatMap((company) => {
-    const latestDecision = company.investmentDecisions[0];
-
-    if (
-      !latestDecision ||
-      (latestDecision.decision !== DecisionType.BUY &&
-        latestDecision.decision !== DecisionType.MONITOR)
-    ) {
-      return [];
-    }
-
-    const latestThesis = latestDecision.investmentThesis;
-    const latestObservation = latestThesis?.observationLogs[0] ?? null;
-    const analysisResults = analyzeThesisGap({
-      snapshots: [...company.financialSnapshots].reverse(),
-      thesis: latestThesis
-        ? {
-            ...latestThesis,
-            investmentDecision: {
-              decisionPrice: latestDecision.decisionPrice,
-            },
-          }
-        : null,
-      observation: latestObservation,
-    });
-
-    return [
-      {
-        company,
-        latestDecision,
-        latestThesis,
-        latestObservation,
-        gapStatus: summarizeThesisGapStatus(analysisResults),
-        priceChange: calculatePriceChange(
-          latestDecision.decisionPrice,
-          latestObservation?.currentPrice,
-        ),
-      },
-    ];
-  });
+  const watchlistItems = await getWatchlistItems();
 
   return (
     <div className="space-y-8">
@@ -240,20 +170,6 @@ function DataItem({ label, value }: { label: string; value: string }) {
       <dd className="mt-1 font-medium text-slate-900">{value}</dd>
     </div>
   );
-}
-
-function calculatePriceChange(
-  decisionPrice: { toString(): string } | null,
-  currentPrice: { toString(): string } | null | undefined,
-) {
-  const decision = decimalToNumber(decisionPrice);
-  const current = decimalToNumber(currentPrice);
-
-  if (decision === null || decision === 0 || current === null) {
-    return null;
-  }
-
-  return ((current - decision) / Math.abs(decision)) * 100;
 }
 
 function formatSigned(value: number) {

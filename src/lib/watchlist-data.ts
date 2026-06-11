@@ -1,0 +1,97 @@
+import "server-only";
+
+import { DecisionType } from "@/generated/prisma/enums";
+import { decimalToNumber } from "@/domain/financial-analysis";
+import {
+  analyzeThesisGap,
+  summarizeThesisGapStatus,
+} from "@/domain/thesis-gap-analysis";
+import { prisma } from "@/lib/prisma";
+
+export async function getWatchlistItems() {
+  const companies = await prisma.company.findMany({
+    include: {
+      investmentDecisions: {
+        include: {
+          investmentThesis: {
+            include: {
+              observationLogs: {
+                orderBy: [{ observedAt: "desc" }, { createdAt: "desc" }],
+              },
+            },
+          },
+        },
+        orderBy: [{ decisionDate: "desc" }, { createdAt: "desc" }],
+      },
+      financialSnapshots: {
+        orderBy: [
+          { periodEndDate: "desc" },
+          { fiscalYear: "desc" },
+          { fiscalPeriod: "desc" },
+        ],
+        take: 2,
+      },
+    },
+    orderBy: [{ name: "asc" }, { ticker: "asc" }],
+  });
+
+  return companies.flatMap((company) => {
+    const latestDecision = company.investmentDecisions[0];
+
+    if (
+      !latestDecision ||
+      (latestDecision.decision !== DecisionType.BUY &&
+        latestDecision.decision !== DecisionType.MONITOR)
+    ) {
+      return [];
+    }
+
+    const latestThesis = latestDecision.investmentThesis;
+    const latestObservation = latestThesis?.observationLogs[0] ?? null;
+    const gapAnalysisResults = analyzeThesisGap({
+      snapshots: [...company.financialSnapshots].reverse(),
+      thesis: latestThesis
+        ? {
+            ...latestThesis,
+            investmentDecision: {
+              decisionPrice: latestDecision.decisionPrice,
+            },
+          }
+        : null,
+      observation: latestObservation,
+    });
+
+    return [
+      {
+        company,
+        latestDecision,
+        latestThesis,
+        latestObservation,
+        gapAnalysisResults,
+        gapStatus: summarizeThesisGapStatus(gapAnalysisResults),
+        priceChange: calculatePriceChange(
+          latestDecision.decisionPrice,
+          latestObservation?.currentPrice,
+        ),
+      },
+    ];
+  });
+}
+
+function calculatePriceChange(
+  decisionPrice: { toString(): string } | null,
+  currentPrice: { toString(): string } | null | undefined,
+) {
+  const decision = decimalToNumber(decisionPrice);
+  const current = decimalToNumber(currentPrice);
+
+  if (decision === null || decision === 0 || current === null) {
+    return null;
+  }
+
+  return ((current - decision) / Math.abs(decision)) * 100;
+}
+
+export type WatchlistItem = Awaited<
+  ReturnType<typeof getWatchlistItems>
+>[number];
