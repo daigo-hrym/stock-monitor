@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 import {
+  buildComparisonDifferenceExplanation,
+  type ScoreDifferenceExplanation,
+} from "@/domain/company-comparison-explanation";
+import {
   buildComparisonSummary,
   comparisonMetrics,
   getBestCompanyIds,
@@ -29,6 +33,10 @@ export function CompanyComparison({ companies }: CompanyComparisonProps) {
   );
   const summary = useMemo(
     () => buildComparisonSummary(selectedCompanies),
+    [selectedCompanies],
+  );
+  const differenceExplanation = useMemo(
+    () => buildComparisonDifferenceExplanation(selectedCompanies),
     [selectedCompanies],
   );
 
@@ -127,10 +135,234 @@ export function CompanyComparison({ companies }: CompanyComparisonProps) {
           <ComparisonSummaryView summary={summary} />
           <FinancialComparisonTable companies={selectedCompanies} />
           <CardStatsComparisonTable companies={selectedCompanies} />
+          <ScoreDifferenceExplanationSection
+            explanations={differenceExplanation.scores}
+            badgeDifferences={differenceExplanation.badges}
+          />
         </>
       )}
     </div>
   );
+}
+
+function ScoreDifferenceExplanationSection({
+  explanations,
+  badgeDifferences,
+}: {
+  explanations: ReturnType<
+    typeof buildComparisonDifferenceExplanation
+  >["scores"];
+  badgeDifferences: ReturnType<
+    typeof buildComparisonDifferenceExplanation
+  >["badges"];
+}) {
+  return (
+    <section>
+      <h2 className="text-lg font-semibold text-slate-950">
+        Score Difference Explanation
+      </h2>
+      <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
+        Company Cardの算出要因とDictionary定義を使い、選択中Companyの主要な差を説明します。比較補助であり、投資助言や推奨順位ではありません。
+      </p>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        {explanations.map((explanation) => (
+          <ScoreDifferenceCard
+            key={explanation.statKey}
+            explanation={explanation}
+          />
+        ))}
+      </div>
+
+      <div className="mt-8">
+        <h3 className="font-semibold text-slate-950">Badge Differences</h3>
+        <p className="mt-1 text-sm text-slate-600">
+          positive Badgeの強みとwarning Badgeの確認事項をCompany別に表示します。
+        </p>
+        <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          {badgeDifferences.map((company) => (
+            <article
+              key={company.companyId}
+              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+            >
+              <p className="font-mono text-xs text-slate-500">
+                {company.ticker}
+              </p>
+              <h4 className="mt-1 font-semibold text-slate-950">
+                {company.companyName}
+              </h4>
+
+              <BadgeGroup
+                title="Positive badges"
+                badges={company.positiveBadges}
+                emptyLabel="No positive badges"
+                className="border-emerald-200 bg-emerald-50/60"
+              />
+              <BadgeGroup
+                title="Warning badges"
+                badges={company.warningBadges}
+                emptyLabel="No warning badges"
+                className="mt-4 border-amber-200 bg-amber-50/60"
+              />
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ScoreDifferenceCard({
+  explanation,
+}: {
+  explanation: ScoreDifferenceExplanation;
+}) {
+  if (explanation.status === "insufficient_data") {
+    return (
+      <article className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-semibold text-slate-950">
+            {explanation.label}
+          </h3>
+          <span className="rounded-full bg-slate-200 px-2.5 py-1 font-mono text-xs text-slate-600">
+            insufficient data
+          </span>
+        </div>
+        <p className="mt-3 text-sm leading-6 text-slate-600">
+          {explanation.reasonSummary[0]}
+        </p>
+        {explanation.insufficientCompanies.length > 0 ? (
+          <p className="mt-2 text-sm text-slate-600">
+            Data needed: {explanation.insufficientCompanies.join(" / ")}
+          </p>
+        ) : null}
+        <MetricTags metrics={explanation.relatedMetrics} />
+      </article>
+    );
+  }
+
+  return (
+    <details className="group rounded-xl border border-slate-200 bg-white shadow-sm open:border-cyan-300">
+      <summary className="cursor-pointer list-none p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h3 className="font-semibold text-slate-950">
+              {explanation.label}
+            </h3>
+            <p className="mt-2 text-sm text-slate-600">
+              Strongest: {formatScoreCompanies(explanation.strongestCompanies)}
+            </p>
+            <p className="mt-1 text-sm text-slate-600">
+              Weakest: {formatScoreCompanies(explanation.weakestCompanies)}
+            </p>
+          </div>
+          <div className="rounded-lg bg-slate-950 px-3 py-2 text-right text-white">
+            <p className="font-mono text-xl font-semibold">
+              {explanation.scoreSpread}
+            </p>
+            <p className="text-[11px] text-slate-300">point spread</p>
+          </div>
+        </div>
+        <p className="mt-3 text-xs font-medium text-cyan-700 group-open:hidden">
+          Show difference reasons
+        </p>
+      </summary>
+
+      <div className="border-t border-slate-200 px-5 pt-4 pb-5">
+        <div className="space-y-3">
+          {explanation.reasonSummary.map((reason) => (
+            <p key={reason} className="text-sm leading-6 text-slate-700">
+              {reason}
+            </p>
+          ))}
+        </div>
+
+        {explanation.insufficientCompanies.length > 0 ? (
+          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <p className="font-mono text-xs text-slate-500">
+              Insufficient data
+            </p>
+            <p className="mt-2 text-sm text-slate-700">
+              {explanation.insufficientCompanies.join(" / ")}
+            </p>
+          </div>
+        ) : null}
+
+        <div className="mt-4 rounded-lg border border-cyan-200 bg-cyan-50/60 p-4">
+          <p className="font-mono text-xs text-cyan-800">
+            What to check next
+          </p>
+          <p className="mt-2 text-sm leading-6 text-cyan-950">
+            {explanation.nextCheck}
+          </p>
+        </div>
+        <MetricTags metrics={explanation.relatedMetrics} />
+      </div>
+    </details>
+  );
+}
+
+function BadgeGroup({
+  title,
+  badges,
+  emptyLabel,
+  className,
+}: {
+  title: string;
+  badges: ComparisonCompany["badges"];
+  emptyLabel: string;
+  className: string;
+}) {
+  return (
+    <div className={`mt-5 rounded-lg border p-4 ${className}`}>
+      <p className="font-mono text-xs font-semibold text-slate-700">{title}</p>
+      {badges.length === 0 ? (
+        <p className="mt-2 text-xs text-slate-500">{emptyLabel}</p>
+      ) : (
+        <div className="mt-3 space-y-3">
+          {badges.map((badge) => (
+            <div key={badge.id}>
+              <p className="text-sm font-semibold text-slate-900">
+                {badge.label}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-600">
+                {badge.reason}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MetricTags({ metrics }: { metrics: string[] }) {
+  return (
+    <div className="mt-5">
+      <p className="font-mono text-xs text-slate-500">Related metrics</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {metrics.map((metric) => (
+          <span
+            key={metric}
+            className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700"
+          >
+            {metric}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function formatScoreCompanies(
+  companies: ScoreDifferenceExplanation["strongestCompanies"],
+) {
+  return companies
+    .map(
+      (company) =>
+        `${company.ticker} ${company.companyName} (${company.score}/100)`,
+    )
+    .join(" / ");
 }
 
 function ComparisonSummaryView({

@@ -1,4 +1,7 @@
-import type { CompanyCardStat } from "@/domain/company-card";
+import type {
+  CompanyCardBadge,
+  CompanyCardStat,
+} from "@/domain/company-card";
 
 export type ComparisonPreference = "higher" | "lower" | "none";
 
@@ -66,7 +69,7 @@ export type ComparisonCompany = {
   previousPeriodLabel: string | null;
   metrics: Record<ComparisonMetricKey, ComparisonMetricValue>;
   cardStats: CompanyCardStat[];
-  badges: string[];
+  badges: CompanyCardBadge[];
 };
 
 export type ComparisonSummary = {
@@ -83,7 +86,9 @@ export function buildComparisonSummary(
     cashPowerLeader: getStatLeader(companies, "cashPower"),
     safetyLeader: getStatLeader(companies, "safety"),
     valuationHeatCompanies: companies
-      .filter((company) => company.badges.includes("Valuation Heat"))
+      .filter((company) =>
+        company.badges.some((badge) => badge.id === "valuation-heat"),
+      )
       .map((company) => company.companyName),
     insufficientDataCompanies: companies
       .filter((company) => company.snapshotCount < 2)

@@ -66,7 +66,7 @@ export async function getCompanyComparisonData(): Promise<
           ]),
         ) as Record<ComparisonMetricKey, ComparisonMetricValue>,
         cardStats: galleryItem.card.stats,
-        badges: galleryItem.card.badges.map((badge) => badge.label),
+        badges: galleryItem.card.badges,
       },
     ];
   });
