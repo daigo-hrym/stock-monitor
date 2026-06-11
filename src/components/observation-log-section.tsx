@@ -1,5 +1,6 @@
 import { createObservationLog } from "@/app/companies/[companyId]/actions";
 import type { DecisionType } from "@/generated/prisma/enums";
+import { EmptyState } from "@/components/empty-state";
 import {
   formatDecimal,
   formatPeriodEndDate,
@@ -87,9 +88,15 @@ export function ObservationLogSection({
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 className="font-semibold text-slate-950">観察ログを登録</h3>
         {theses.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-600">
-            先にInvestment Thesisを登録してください。
-          </p>
+          <div className="mt-4">
+            <EmptyState
+              title="Observation Logの対象となる仮説がありません"
+              reason="経過観察ログはInvestment Thesisに紐づけて記録するため、先に仮説登録が必要です。"
+              actionLabel="Register investment thesis"
+              actionHref="#thesis"
+              compact
+            />
+          </div>
         ) : (
           <form action={createAction} className="mt-5 grid gap-4">
             <div className="grid gap-4 md:grid-cols-3">
@@ -186,8 +193,14 @@ export function ObservationLogSection({
         </div>
 
         {observations.length === 0 ? (
-          <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
-            経過観察ログはまだありません。
+          <div className="mt-3">
+            <EmptyState
+              title="Observation Logがありません"
+              reason="当初仮説と現在状況の変化を追うため、最初の観察ログを追加してください。"
+              actionLabel="Add observation log"
+              actionHref="#observation"
+              compact
+            />
           </div>
         ) : (
           <div className="mt-3 space-y-4">

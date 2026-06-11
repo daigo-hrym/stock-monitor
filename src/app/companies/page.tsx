@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createCompany } from "./actions";
 import { CollapsibleForm } from "@/components/collapsible-form";
+import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
 import { prisma } from "@/lib/prisma";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 
 type CompaniesPageProps = {
   searchParams: Promise<{
+    add?: string;
     error?: string;
     success?: string;
   }>;
@@ -49,7 +51,7 @@ export default async function CompaniesPage({
       <CollapsibleForm
         buttonLabel="Add Company"
         title="会社を登録"
-        defaultOpen={Boolean(message.error)}
+        defaultOpen={Boolean(message.error || message.add === "company")}
       >
         <form action={createCompany} className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-medium text-slate-700">
@@ -121,8 +123,13 @@ export default async function CompaniesPage({
         </div>
 
         {companies.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
-            登録されている会社はありません。
+          <div className="mt-4">
+            <EmptyState
+              title="Companyがまだありません"
+              reason="財務データ、投資判断、企業カードを管理するには、最初に分析対象のCompanyを登録します。"
+              actionLabel="Add your first company"
+              actionHref="/companies?add=company"
+            />
           </div>
         ) : (
           <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

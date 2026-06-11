@@ -1,5 +1,6 @@
 import { createInvestmentThesis } from "@/app/companies/[companyId]/actions";
 import type { DecisionType } from "@/generated/prisma/enums";
+import { EmptyState } from "@/components/empty-state";
 import { formatPeriodEndDate } from "@/lib/financial-snapshot";
 
 type EligibleDecision = {
@@ -95,9 +96,15 @@ export function InvestmentThesisSection({
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 className="font-semibold text-slate-950">仮説を登録</h3>
         {eligibleDecisions.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-600">
-            仮説未登録のBUYまたはMONITOR判断がありません。先に投資判断を登録してください。
-          </p>
+          <div className="mt-4">
+            <EmptyState
+              title="仮説を登録できる判断がありません"
+              reason="Investment Thesisは、仮説未登録のBUYまたはMONITOR判断に紐づけて登録します。"
+              actionLabel="Register investment decision"
+              actionHref="#decision"
+              compact
+            />
+          </div>
         ) : (
           <form action={createAction} className="mt-5 grid gap-4">
             <label className="text-sm font-medium text-slate-700">
@@ -153,8 +160,14 @@ export function InvestmentThesisSection({
           <span className="text-sm text-slate-500">{theses.length}件</span>
         </div>
         {theses.length === 0 ? (
-          <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
-            投資仮説はまだありません。
+          <div className="mt-3">
+            <EmptyState
+              title="Investment Thesisがありません"
+              reason="BUYまたはMONITOR判断に対して、期待シナリオ、リスク、撤退条件、観察KPIを登録してください。"
+              actionLabel="Register investment thesis"
+              actionHref="#thesis"
+              compact
+            />
           </div>
         ) : (
           <div className="mt-3 space-y-4">

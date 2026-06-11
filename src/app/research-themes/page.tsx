@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createResearchTheme } from "./actions";
 import { ResearchThemeStatus } from "@/generated/prisma/enums";
 import { CollapsibleForm } from "@/components/collapsible-form";
+import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
 import { prisma } from "@/lib/prisma";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 
 type ResearchThemesPageProps = {
   searchParams: Promise<{
+    add?: string;
     error?: string;
     success?: string;
   }>;
@@ -49,7 +51,7 @@ export default async function ResearchThemesPage({
       <CollapsibleForm
         buttonLabel="Add Research Theme"
         title="調査テーマを登録"
-        defaultOpen={Boolean(message.error)}
+        defaultOpen={Boolean(message.error || message.add === "theme")}
       >
         <form action={createResearchTheme} className="grid gap-4">
           <label className="text-sm font-medium text-slate-700">
@@ -117,8 +119,13 @@ export default async function ResearchThemesPage({
         </div>
 
         {themes.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
-            調査テーマはまだありません。
+          <div className="mt-4">
+            <EmptyState
+              title="Research Themeがまだありません"
+              reason="調査目的と検索条件をテーマとして記録すると、銘柄探索の起点を残せます。"
+              actionLabel="Add your first research theme"
+              actionHref="/research-themes?add=theme"
+            />
           </div>
         ) : (
           <div className="mt-4 grid gap-4 xl:grid-cols-2">

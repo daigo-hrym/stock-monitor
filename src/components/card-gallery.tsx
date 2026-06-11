@@ -189,8 +189,20 @@ export function CardGallery({ items }: CardGalleryProps) {
       </div>
 
       {filteredItems.length === 0 ? (
-        <section className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
-          条件に一致するCompany Cardはありません。
+        <section className="rounded-xl border border-dashed border-slate-300 bg-white p-8">
+          <h3 className="font-semibold text-slate-950">
+            条件に一致するCompany Cardがありません
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            検索語またはフィルター条件が現在のカード属性と一致していません。
+          </p>
+          <button
+            type="button"
+            onClick={() => setFilters(initialFilters)}
+            className="mt-4 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+          >
+            Clear filters and show all cards
+          </button>
         </section>
       ) : (
         <section className="grid items-start gap-6 xl:grid-cols-2">

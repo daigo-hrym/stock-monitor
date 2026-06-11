@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { createFinancialSnapshot } from "./actions";
 import { CollapsibleForm } from "@/components/collapsible-form";
+import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 
 type FinancialSnapshotsPageProps = {
   searchParams: Promise<{
+    add?: string;
     companyId?: string;
     error?: string;
     success?: string;
@@ -87,12 +89,18 @@ export default async function FinancialSnapshotsPage({
         buttonLabel="Add Financial Snapshot"
         title="Financial Snapshotを登録"
         description="金額項目の単位はユーザー入力単位に依存します。"
-        defaultOpen={Boolean(message.error || selectedCompanyId)}
+        defaultOpen={Boolean(
+          message.error || selectedCompanyId || message.add === "snapshot",
+        )}
       >
         {companies.length === 0 ? (
-          <p className="text-sm text-slate-600">
-            先にCompaniesページで会社を登録してください。
-          </p>
+          <EmptyState
+            title="Snapshotを登録するCompanyがありません"
+            reason="Financial SnapshotはCompanyに紐づけて保存するため、先にCompany登録が必要です。"
+            actionLabel="Add your first company"
+            actionHref="/companies?add=company"
+            compact
+          />
         ) : (
           <form action={createFinancialSnapshot} className="space-y-8">
             <fieldset>
@@ -193,8 +201,25 @@ export default async function FinancialSnapshotsPage({
         </div>
 
         {snapshots.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
-            Financial Snapshotはまだありません。
+          <div className="mt-4">
+            <EmptyState
+              title="Financial Snapshotがまだありません"
+              reason={
+                companies.length === 0
+                  ? "財務推移を記録するには、先にCompanyを登録してください。"
+                  : "財務推移とMock Analysisには、Companyごとに2期以上のSnapshotが必要です。"
+              }
+              actionLabel={
+                companies.length === 0
+                  ? "Add your first company"
+                  : "Add financial snapshot"
+              }
+              actionHref={
+                companies.length === 0
+                  ? "/companies?add=company"
+                  : "/financial-snapshots?add=snapshot"
+              }
+            />
           </div>
         ) : (
           <div className="mt-4 space-y-6">

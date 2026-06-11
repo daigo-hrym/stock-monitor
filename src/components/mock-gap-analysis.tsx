@@ -2,9 +2,12 @@ import type {
   ThesisGapAnalysisResult,
   ThesisGapAnalysisStatus,
 } from "@/domain/thesis-gap-analysis";
+import { EmptyState } from "@/components/empty-state";
 
 type MockGapAnalysisProps = {
   results: ThesisGapAnalysisResult[];
+  actionLabel: string;
+  actionHref: string;
 };
 
 const statusConfig: Record<
@@ -29,7 +32,15 @@ const statusConfig: Record<
   },
 };
 
-export function MockGapAnalysis({ results }: MockGapAnalysisProps) {
+export function MockGapAnalysis({
+  results,
+  actionLabel,
+  actionHref,
+}: MockGapAnalysisProps) {
+  const hasGapData = results.some(
+    (result) => result.status !== "insufficient_data",
+  );
+
   return (
     <section>
       <div>
@@ -41,30 +52,43 @@ export function MockGapAnalysis({ results }: MockGapAnalysisProps) {
         </p>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        {results.map((result) => {
-          const config = statusConfig[result.status];
+      {!hasGapData ? (
+        <div className="mt-4">
+          <EmptyState
+            title="Gap Analysisに必要な記録が不足しています"
+            reason="Financial Snapshot、Investment Thesis、Observation Logを揃えると、当初仮説と現在状況のギャップを確認できます。"
+            actionLabel={actionLabel}
+            actionHref={actionHref}
+          />
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          {results.map((result) => {
+            const config = statusConfig[result.status];
 
-          return (
-            <article
-              key={result.id}
-              className={`rounded-xl border p-5 ${config.cardClassName}`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <h3 className="font-semibold text-slate-950">{result.title}</h3>
-                <span
-                  className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium ${config.badgeClassName}`}
-                >
-                  {result.status}
-                </span>
-              </div>
-              <p className="mt-3 text-sm leading-6 text-slate-700">
-                {result.reason}
-              </p>
-            </article>
-          );
-        })}
-      </div>
+            return (
+              <article
+                key={result.id}
+                className={`rounded-xl border p-5 ${config.cardClassName}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <h3 className="font-semibold text-slate-950">
+                    {result.title}
+                  </h3>
+                  <span
+                    className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium ${config.badgeClassName}`}
+                  >
+                    {result.status}
+                  </span>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-slate-700">
+                  {result.reason}
+                </p>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

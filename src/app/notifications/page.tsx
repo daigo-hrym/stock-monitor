@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import {
   generateDynamicNotifications,
@@ -65,9 +66,12 @@ export default async function NotificationsPage() {
       </div>
 
       {notifications.length === 0 ? (
-        <section className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
-          現在、確認が必要な通知はありません。
-        </section>
+        <EmptyState
+          title="No alerts. Continue monitoring."
+          reason="現在のWatchlistにはwarning、watch、または不足データに関する通知がありません。"
+          actionLabel="Review watchlist"
+          actionHref="/watchlist"
+        />
       ) : (
         <section className="space-y-4">
           {notifications.map((notification) => {

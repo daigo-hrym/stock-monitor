@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { FinancialSnapshot } from "@/generated/prisma/client";
 import { DecisionType } from "@/generated/prisma/enums";
 import { CompanyCard } from "@/components/company-card";
+import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { InvestmentDecisionSection } from "@/components/investment-decision-section";
 import { InvestmentThesisSection } from "@/components/investment-thesis-section";
@@ -216,7 +217,10 @@ export default async function CompanyDetailPage({
       </div>
 
       <div id="mock-financial-analysis" className="scroll-mt-6">
-        <MockFinancialAnalysis results={analysisResults} />
+        <MockFinancialAnalysis
+          results={analysisResults}
+          actionHref={`/financial-snapshots?companyId=${company.id}`}
+        />
       </div>
 
       <section id="financials" className="scroll-mt-6">
@@ -238,12 +242,29 @@ export default async function CompanyDetailPage({
         </div>
 
         {company.financialSnapshots.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
-            No data
+          <div className="mt-4">
+            <EmptyState
+              title="Financial Snapshotがありません"
+              reason="財務推移を比較するには、このCompanyに2期以上のSnapshotを登録してください。"
+              actionLabel="Add financial snapshots"
+              actionHref={`/financial-snapshots?companyId=${company.id}`}
+            />
           </div>
         ) : (
-          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="overflow-x-auto">
+          <>
+            {company.financialSnapshots.length < 2 ? (
+              <div className="mt-4">
+                <EmptyState
+                  title="比較に必要なデータが不足しています"
+                  reason="現在は1期分のみです。Mock Analysisと財務推移比較には少なくとも2期分が必要です。"
+                  actionLabel="Add another financial snapshot"
+                  actionHref={`/financial-snapshots?companyId=${company.id}`}
+                  compact
+                />
+              </div>
+            ) : null}
+            <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-x-auto">
               <table className="min-w-max border-separate border-spacing-0 text-sm">
                 <thead>
                   <tr>
@@ -275,8 +296,9 @@ export default async function CompanyDetailPage({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
-          </div>
+          </>
         )}
       </section>
 
@@ -305,7 +327,11 @@ export default async function CompanyDetailPage({
       </div>
 
       <div id="gap-analysis" className="scroll-mt-6">
-        <MockGapAnalysis results={gapAnalysisResults} />
+        <MockGapAnalysis
+          results={gapAnalysisResults}
+          actionLabel={actionState.nextAction.label}
+          actionHref={actionState.nextAction.href}
+        />
       </div>
     </div>
   );

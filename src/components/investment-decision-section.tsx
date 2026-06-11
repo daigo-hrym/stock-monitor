@@ -1,5 +1,6 @@
 import { createInvestmentDecision } from "@/app/companies/[companyId]/actions";
 import { DecisionType } from "@/generated/prisma/enums";
+import { EmptyState } from "@/components/empty-state";
 import { formatDecimal, formatPeriodEndDate } from "@/lib/financial-snapshot";
 
 type DecisionRecord = {
@@ -107,8 +108,14 @@ export function InvestmentDecisionSection({
           <span className="text-sm text-slate-500">{decisions.length}件</span>
         </div>
         {decisions.length === 0 ? (
-          <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
-            投資判断はまだありません。
+          <div className="mt-3">
+            <EmptyState
+              title="Investment Decisionがありません"
+              reason="財務推移と分析結果を確認した後、人間がBUY / MONITOR / PASS / EXITを判断します。"
+              actionLabel="Register investment decision"
+              actionHref="#decision"
+              compact
+            />
           </div>
         ) : (
           <div className="mt-3 space-y-3">

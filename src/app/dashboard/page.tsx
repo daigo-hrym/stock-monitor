@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { NextActionSummary } from "@/components/next-action-summary";
 import { PageHeader } from "@/components/page-header";
 import { formatPeriodEndDate } from "@/lib/financial-snapshot";
@@ -92,7 +93,14 @@ export default async function DashboardPage() {
           </span>
         </div>
         {data.nextActions.length === 0 ? (
-          <EmptyState message="確認対象のCompanyはありません。" />
+          <div className="mt-4">
+            <EmptyState
+              title="Review対象のCompanyがありません"
+              reason="Next Actionを生成するには、最初に分析対象のCompanyを登録します。"
+              actionLabel="Add your first company"
+              actionHref="/companies?add=company"
+            />
+          </div>
         ) : (
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
             {data.nextActions.map((item) => (
@@ -133,7 +141,15 @@ export default async function DashboardPage() {
             </Link>
           </div>
           {data.recentCompanies.length === 0 ? (
-            <EmptyState message="Companyはまだ登録されていません。" />
+            <div className="mt-4">
+              <EmptyState
+                title="最近のCompanyはありません"
+                reason="Companyを登録すると、追加した企業がここに表示されます。"
+                actionLabel="Add your first company"
+                actionHref="/companies?add=company"
+                compact
+              />
+            </div>
           ) : (
             <div className="mt-4 space-y-3">
               {data.recentCompanies.map((company) => (
@@ -167,7 +183,15 @@ export default async function DashboardPage() {
             Recent Observation Logs
           </h2>
           {data.recentObservations.length === 0 ? (
-            <EmptyState message="Observation Logはまだ登録されていません。" />
+            <div className="mt-4">
+              <EmptyState
+                title="最近のObservation Logはありません"
+                reason="Observation LogはInvestment Thesisに対する現在状況の記録です。Company詳細から追加できます。"
+                actionLabel="Review companies"
+                actionHref="/companies"
+                compact
+              />
+            </div>
           ) : (
             <div className="mt-4 space-y-3">
               {data.recentObservations.map((observation) => (
@@ -193,14 +217,6 @@ export default async function DashboardPage() {
           )}
         </section>
       </div>
-    </div>
-  );
-}
-
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white/70 p-6 text-sm text-slate-600">
-      {message}
     </div>
   );
 }

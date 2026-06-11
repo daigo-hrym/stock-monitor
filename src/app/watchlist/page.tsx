@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DecisionType } from "@/generated/prisma/enums";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { NextActionSummary } from "@/components/next-action-summary";
 import type { ThesisGapAnalysisStatus } from "@/domain/thesis-gap-analysis";
@@ -52,9 +53,12 @@ export default async function WatchlistPage() {
       </div>
 
       {watchlistItems.length === 0 ? (
-        <section className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-600">
-          最新判断がBUYまたはMONITORの銘柄はありません。
-        </section>
+        <EmptyState
+          title="Watchlistは空です"
+          reason="Watchlistには、最新のInvestment DecisionがBUYまたはMONITORのCompanyが表示されます。"
+          actionLabel="Register BUY or MONITOR decision"
+          actionHref="/companies"
+        />
       ) : (
         <section className="grid gap-5 xl:grid-cols-2">
           {watchlistItems.map(

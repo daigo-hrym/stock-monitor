@@ -2,9 +2,11 @@ import type {
   FinancialAnalysisResult,
   FinancialAnalysisStatus,
 } from "@/domain/financial-analysis";
+import { EmptyState } from "@/components/empty-state";
 
 type MockFinancialAnalysisProps = {
   results: FinancialAnalysisResult[];
+  actionHref: string;
 };
 
 const statusConfig: Record<
@@ -35,7 +37,12 @@ const statusConfig: Record<
 
 export function MockFinancialAnalysis({
   results,
+  actionHref,
 }: MockFinancialAnalysisProps) {
+  const hasAnalysisData = results.some(
+    (result) => result.status !== "insufficient_data",
+  );
+
   return (
     <section>
       <div>
@@ -45,30 +52,43 @@ export function MockFinancialAnalysis({
         </p>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        {results.map((result) => {
-          const config = statusConfig[result.status];
+      {!hasAnalysisData ? (
+        <div className="mt-4">
+          <EmptyState
+            title="Mock Analysisに必要なデータが不足しています"
+            reason="財務指標の増減や整合性を分析するには、比較可能なFinancial Snapshotを2期以上登録してください。"
+            actionLabel="Add at least two financial snapshots"
+            actionHref={actionHref}
+          />
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          {results.map((result) => {
+            const config = statusConfig[result.status];
 
-          return (
-            <article
-              key={result.id}
-              className={`rounded-xl border p-5 ${config.cardClassName}`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <h3 className="font-semibold text-slate-950">{result.title}</h3>
-                <span
-                  className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium ${config.badgeClassName}`}
-                >
-                  {config.label}
-                </span>
-              </div>
-              <p className="mt-3 text-sm leading-6 text-slate-700">
-                {result.reason}
-              </p>
-            </article>
-          );
-        })}
-      </div>
+            return (
+              <article
+                key={result.id}
+                className={`rounded-xl border p-5 ${config.cardClassName}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <h3 className="font-semibold text-slate-950">
+                    {result.title}
+                  </h3>
+                  <span
+                    className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium ${config.badgeClassName}`}
+                  >
+                    {config.label}
+                  </span>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-slate-700">
+                  {result.reason}
+                </p>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
