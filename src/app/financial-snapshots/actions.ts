@@ -19,6 +19,12 @@ function redirectWithMessage(type: "error" | "success", message: string): never 
   redirect(`/financial-snapshots?${type}=${encodeURIComponent(message)}`);
 }
 
+function redirectEditWithError(snapshotId: string, message: string): never {
+  redirect(
+    `/financial-snapshots/${snapshotId}/edit?error=${encodeURIComponent(message)}`,
+  );
+}
+
 function parseNullableDecimal(value: string) {
   if (!value) {
     return null;
@@ -31,29 +37,84 @@ function parseNullableDecimal(value: string) {
   }
 }
 
-export async function createFinancialSnapshot(formData: FormData) {
-  const companyId = getText(formData, "companyId");
+function parseSnapshotValues(formData: FormData):
+  | {
+      ok: true;
+      data: {
+        fiscalYear: number;
+        fiscalPeriod: string;
+        periodEndDate: Date;
+      } & Record<
+        (typeof financialSnapshotDecimalFields)[number],
+        Prisma.Decimal | null
+      >;
+    }
+  | { ok: false; error: string } {
   const fiscalYearText = getText(formData, "fiscalYear");
   const fiscalPeriod = getText(formData, "fiscalPeriod").toUpperCase();
   const periodEndDateText = getText(formData, "periodEndDate");
 
-  if (!companyId || !fiscalYearText || !fiscalPeriod || !periodEndDateText) {
-    redirectWithMessage("error", "基本情報をすべて入力してください。");
+  if (!fiscalYearText || !fiscalPeriod || !periodEndDateText) {
+    return {
+      ok: false,
+      error: "fiscalYear、fiscalPeriod、periodEndDateは必須です。",
+    };
   }
 
   const fiscalYear = Number(fiscalYearText);
+
   if (
     !Number.isInteger(fiscalYear) ||
     fiscalYear < 1900 ||
     fiscalYear > 2200 ||
     fiscalPeriod.length > 20
   ) {
-    redirectWithMessage("error", "決算年度または決算期が無効です。");
+    return { ok: false, error: "決算年度または決算期が無効です。" };
   }
 
-  const periodEndDate = new Date(`${periodEndDateText}T00:00:00.000Z`);
-  if (Number.isNaN(periodEndDate.getTime())) {
-    redirectWithMessage("error", "決算期末日が無効です。");
+  const periodEndDate = parseDateInput(periodEndDateText);
+
+  if (!periodEndDate) {
+    return { ok: false, error: "決算期末日が無効です。" };
+  }
+
+  const decimalData = {} as Record<
+    (typeof financialSnapshotDecimalFields)[number],
+    Prisma.Decimal | null
+  >;
+
+  for (const field of financialSnapshotDecimalFields) {
+    const parsedValue = parseNullableDecimal(getText(formData, field));
+
+    if (parsedValue === undefined) {
+      return { ok: false, error: `${field}の数値が無効です。` };
+    }
+
+    decimalData[field] = parsedValue;
+  }
+
+  return {
+    ok: true,
+    data: {
+      fiscalYear,
+      fiscalPeriod,
+      periodEndDate,
+      ...decimalData,
+    },
+  };
+}
+
+export async function createFinancialSnapshot(formData: FormData) {
+  const companyId = getText(formData, "companyId");
+
+  if (!companyId) {
+    redirectWithMessage("error", "Companyを選択してください。");
+  }
+
+  const parsed = parseSnapshotValues(formData);
+
+  if (!parsed.ok) {
+    redirectWithMessage("error", parsed.error);
   }
 
   const company = await prisma.company.findUnique({
@@ -65,30 +126,12 @@ export async function createFinancialSnapshot(formData: FormData) {
     redirectWithMessage("error", "選択された会社が見つかりません。");
   }
 
-  const decimalData: Record<
-    (typeof financialSnapshotDecimalFields)[number],
-    Prisma.Decimal | null
-  > = {} as Record<
-    (typeof financialSnapshotDecimalFields)[number],
-    Prisma.Decimal | null
-  >;
-
-  for (const field of financialSnapshotDecimalFields) {
-    const parsedValue = parseNullableDecimal(getText(formData, field));
-
-    if (parsedValue === undefined) {
-      redirectWithMessage("error", `${field}の数値が無効です。`);
-    }
-
-    decimalData[field] = parsedValue;
-  }
-
   const existingSnapshot = await prisma.financialSnapshot.findUnique({
     where: {
       companyId_fiscalYear_fiscalPeriod: {
         companyId,
-        fiscalYear,
-        fiscalPeriod,
+        fiscalYear: parsed.data.fiscalYear,
+        fiscalPeriod: parsed.data.fiscalPeriod,
       },
     },
     select: { id: true },
@@ -104,15 +147,81 @@ export async function createFinancialSnapshot(formData: FormData) {
   await prisma.financialSnapshot.create({
     data: {
       companyId,
-      fiscalYear,
-      fiscalPeriod,
-      periodEndDate,
-      ...decimalData,
+      ...parsed.data,
     },
   });
 
-  revalidatePath("/financial-snapshots");
+  revalidateSnapshotPages(companyId);
   redirectWithMessage("success", "Financial Snapshotを登録しました。");
+}
+
+export async function updateFinancialSnapshot(
+  snapshotId: string,
+  formData: FormData,
+) {
+  const snapshot = await prisma.financialSnapshot.findUnique({
+    where: { id: snapshotId },
+    select: {
+      id: true,
+      companyId: true,
+    },
+  });
+
+  if (!snapshot) {
+    redirectWithMessage("error", "編集対象のSnapshotが見つかりません。");
+  }
+
+  const parsed = parseSnapshotValues(formData);
+
+  if (!parsed.ok) {
+    redirectEditWithError(snapshotId, parsed.error);
+  }
+
+  const duplicate = await prisma.financialSnapshot.findFirst({
+    where: {
+      companyId: snapshot.companyId,
+      fiscalYear: parsed.data.fiscalYear,
+      fiscalPeriod: parsed.data.fiscalPeriod,
+      id: { not: snapshot.id },
+    },
+    select: { id: true },
+  });
+
+  if (duplicate) {
+    redirectEditWithError(
+      snapshotId,
+      "同じ会社、決算年度、決算期のデータが既に登録されています。",
+    );
+  }
+
+  await prisma.financialSnapshot.update({
+    where: { id: snapshot.id },
+    data: parsed.data,
+  });
+
+  revalidateSnapshotPages(snapshot.companyId);
+  redirectWithMessage("success", "Financial Snapshotを更新しました。");
+}
+
+export async function deleteFinancialSnapshot(snapshotId: string) {
+  const snapshot = await prisma.financialSnapshot.findUnique({
+    where: { id: snapshotId },
+    select: {
+      id: true,
+      companyId: true,
+    },
+  });
+
+  if (!snapshot) {
+    redirectWithMessage("error", "削除対象のSnapshotが見つかりません。");
+  }
+
+  await prisma.financialSnapshot.delete({
+    where: { id: snapshot.id },
+  });
+
+  revalidateSnapshotPages(snapshot.companyId);
+  redirectWithMessage("success", "Financial Snapshotを削除しました。");
 }
 
 export async function importFinancialSnapshotsCsv(
@@ -196,6 +305,11 @@ export async function importFinancialSnapshotsCsv(
   revalidatePath("/dashboard");
   revalidatePath("/watchlist");
   revalidatePath("/cards");
+  for (const companyId of new Set(
+    validation.data.map((snapshot) => snapshot.companyId),
+  )) {
+    revalidatePath(`/companies/${companyId}`);
+  }
 
   return {
     status: "success",
@@ -213,4 +327,37 @@ function errorState(
     successCount: 0,
     errors: [{ lineNumber, message }],
   };
+}
+
+function parseDateInput(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+  if (!match) {
+    return null;
+  }
+
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function revalidateSnapshotPages(companyId: string) {
+  revalidatePath("/financial-snapshots");
+  revalidatePath(`/companies/${companyId}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/watchlist");
+  revalidatePath("/cards");
+  revalidatePath("/notifications");
 }

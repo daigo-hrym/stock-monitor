@@ -282,6 +282,12 @@ export default async function CompanyDetailPage({
                         <span className="mt-1 block text-xs font-normal text-slate-500">
                           {formatPeriodEndDate(snapshot.periodEndDate)}
                         </span>
+                        <Link
+                          href={`/financial-snapshots/${snapshot.id}/edit`}
+                          className="mt-2 inline-flex rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-cyan-700 transition hover:bg-slate-100"
+                        >
+                          Edit
+                        </Link>
                       </th>
                     ))}
                   </tr>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { createFinancialSnapshot } from "./actions";
 import { CollapsibleForm } from "@/components/collapsible-form";
+import { DeleteFinancialSnapshotButton } from "@/components/delete-financial-snapshot-button";
 import { EmptyState } from "@/components/empty-state";
 import { FinancialSnapshotCsvImport } from "@/components/financial-snapshot-csv-import";
 import { FormMessage } from "@/components/form-message";
@@ -254,9 +256,21 @@ export default async function FinancialSnapshotsPage({
                           <h4 className="font-semibold text-slate-900">
                             {snapshot.fiscalYear} {snapshot.fiscalPeriod}
                           </h4>
-                          <time className="text-sm text-slate-500">
-                            {formatPeriodEndDate(snapshot.periodEndDate)}
-                          </time>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <time className="mr-2 text-sm text-slate-500">
+                              {formatPeriodEndDate(snapshot.periodEndDate)}
+                            </time>
+                            <Link
+                              href={`/financial-snapshots/${snapshot.id}/edit`}
+                              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                            >
+                              Edit
+                            </Link>
+                            <DeleteFinancialSnapshotButton
+                              snapshotId={snapshot.id}
+                              label={`${company.ticker} ${snapshot.fiscalYear} ${snapshot.fiscalPeriod}`}
+                            />
+                          </div>
                         </div>
 
                         <div className="mt-4 overflow-x-auto">
