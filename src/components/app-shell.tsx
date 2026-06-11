@@ -6,6 +6,7 @@ const navigation = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/research-themes", label: "Research" },
   { href: "/companies", label: "Companies" },
+  { href: "/comparison", label: "Comparison" },
   { href: "/watchlist", label: "Watchlist" },
   { href: "/cards", label: "Gallery" },
 ];
