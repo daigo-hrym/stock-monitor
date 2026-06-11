@@ -62,6 +62,14 @@ DB migrationを適用し、SQLite DBを作成します。
 npx prisma migrate dev
 ```
 
+MVP確認用のサンプルデータを投入する場合は、seedを実行します。
+
+```bash
+npm run db:seed
+```
+
+seedは対象となるサンプルCompany（`7203 / TSE`、`6758 / TSE`）を削除してから再投入するため、繰り返し実行できます。その他のCompanyは削除しません。
+
 開発サーバーを起動します。
 
 ```bash
@@ -87,6 +95,12 @@ npm run dev
 
 Financial Snapshotの金額項目は、ユーザーが入力した単位に依存します。同一企業や比較対象期間では、同じ単位を使用してください。
 
+### Seedデータについて
+
+seedで投入されるCompany名と証券コードは画面確認用の例です。Financial Snapshot、株価、投資判断、投資仮説、Observation Logの内容は、実際の企業開示や市場データではなく、MVPの動作確認用に作成した架空・概算サンプルです。投資判断には利用しないでください。
+
+seed実行後は、WatchlistにBUY / MONITORの2社が表示され、Notificationsで`warning`と`watch`のサンプルを確認できます。
+
 ## 検証コマンド
 
 ```bash
@@ -94,6 +108,7 @@ npm run build
 npm run lint
 npx prisma validate
 npx prisma migrate status
+npm run db:seed
 ```
 
 `npm run build` は、Prisma Clientの生成後にNext.jsの本番ビルドを実行します。
