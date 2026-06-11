@@ -9,6 +9,7 @@ const navigation = [
   { href: "/comparison", label: "Comparison" },
   { href: "/watchlist", label: "Watchlist" },
   { href: "/cards", label: "Gallery" },
+  { href: "/dictionary", label: "Dictionary" },
 ];
 
 const principles = [

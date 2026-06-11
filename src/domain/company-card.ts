@@ -6,6 +6,11 @@ import type {
 } from "@/domain/financial-analysis";
 import { decimalToNumber } from "@/domain/financial-analysis";
 import {
+  badgeDictionaryById,
+  financialAnalysisLabels,
+  scoreDictionaryByKey,
+} from "@/domain/company-card-dictionary";
+import {
   summarizeThesisGapStatus,
   type ThesisGapAnalysisResult,
   type ThesisGapAnalysisStatus,
@@ -84,117 +89,6 @@ const statusScores: Record<FinancialAnalysisStatus, number> = {
   insufficient_data: 0,
 };
 
-const statLabels: Record<CompanyCardStatKey, string> = {
-  growth: "Growth",
-  profitability: "Profitability",
-  cashPower: "Cash Power",
-  safety: "Safety",
-  shareholderReturn: "Shareholder Return",
-  valuation: "Valuation",
-  quality: "Quality",
-  momentum: "Momentum",
-};
-
-type StatDefinition = {
-  shortDescription: string;
-  analysisIds: string[];
-  relatedMetrics: string[];
-};
-
-const analysisLabels: Record<string, string> = {
-  revenue_trend: "Revenue trend",
-  operating_profit_trend: "Operating profit trend",
-  operating_margin_trend: "Operating margin trend",
-  roa_trend: "ROA trend",
-  eps_stock_alignment: "EPS and stock price alignment",
-  valuation_multiples: "PER / PBR trend",
-  profit_cash_flow_alignment: "Operating profit and operating CF alignment",
-  free_cash_flow: "Free cash flow stability",
-  payout_ratio: "Payout ratio",
-  financial_safety: "Debt and equity balance",
-  accounts_receivable_ratio: "Accounts receivable / sales trend",
-  inventory_ratio: "Inventory / sales trend",
-  buybacks: "Share buybacks",
-  shares_outstanding: "Shares outstanding trend",
-};
-
-const statDefinitions: Record<CompanyCardStatKey, StatDefinition> = {
-  growth: {
-    shortDescription: "売上成長とEPS・株価の整合性を確認します。",
-    analysisIds: ["revenue_trend", "eps_stock_alignment"],
-    relatedMetrics: ["revenue", "eps", "stockPrice"],
-  },
-  profitability: {
-    shortDescription: "利益成長、利益率、資産効率を確認します。",
-    analysisIds: [
-      "operating_profit_trend",
-      "operating_margin_trend",
-      "roa_trend",
-    ],
-    relatedMetrics: ["operatingProfit", "operatingMargin", "roa"],
-  },
-  cashPower: {
-    shortDescription: "利益の現金化とFCFの安定性を確認します。",
-    analysisIds: ["profit_cash_flow_alignment", "free_cash_flow"],
-    relatedMetrics: [
-      "operatingProfit",
-      "operatingCashFlow",
-      "freeCashFlow",
-    ],
-  },
-  safety: {
-    shortDescription: "財務安全性と運転資本の悪化兆候を確認します。",
-    analysisIds: [
-      "financial_safety",
-      "accounts_receivable_ratio",
-      "inventory_ratio",
-    ],
-    relatedMetrics: [
-      "debtRatio",
-      "equityRatio",
-      "accountsReceivableSalesRatio",
-      "inventorySalesRatio",
-    ],
-  },
-  shareholderReturn: {
-    shortDescription: "配当、自社株買い、株式数の変化を確認します。",
-    analysisIds: ["payout_ratio", "buybacks", "shares_outstanding"],
-    relatedMetrics: [
-      "dividendPerShare",
-      "payoutRatio",
-      "buybackAmount",
-      "buybackShares",
-      "sharesOutstanding",
-    ],
-  },
-  valuation: {
-    shortDescription: "PER・PBRとEPS・株価の関係を確認します。",
-    analysisIds: ["valuation_multiples", "eps_stock_alignment"],
-    relatedMetrics: ["per", "pbr", "eps", "stockPrice"],
-  },
-  quality: {
-    shortDescription: "収益性、Cash Power、安全性を総合します。",
-    analysisIds: [],
-    relatedMetrics: [
-      "operatingMargin",
-      "roa",
-      "operatingCashFlow",
-      "freeCashFlow",
-      "debtRatio",
-      "equityRatio",
-    ],
-  },
-  momentum: {
-    shortDescription: "売上・利益・EPSと株価の方向性を確認します。",
-    analysisIds: [
-      "revenue_trend",
-      "operating_profit_trend",
-      "eps_stock_alignment",
-    ],
-    relatedMetrics: ["revenue", "operatingProfit", "eps", "stockPrice"],
-  },
-};
-
 export function buildCompanyCard(input: CompanyCardInput): CompanyCardData {
   const scores = buildFinancialStats(input.financialAnalysis);
   const stats = buildStatExplanations(input.financialAnalysis, scores);
@@ -233,7 +127,7 @@ function buildStatExplanations(
   scores: Record<CompanyCardStatKey, number>,
 ): CompanyCardStat[] {
   const baseStats = (
-    Object.keys(statDefinitions) as CompanyCardStatKey[]
+    Object.keys(scoreDictionaryByKey) as CompanyCardStatKey[]
   ).filter((key) => key !== "quality");
   const explanations = baseStats.map((key) =>
     buildStatExplanation(key, analysis, scores[key]),
@@ -243,17 +137,19 @@ function buildStatExplanations(
   );
 
   return (
-    Object.keys(statDefinitions) as CompanyCardStatKey[]
+    Object.keys(scoreDictionaryByKey) as CompanyCardStatKey[]
   ).map((key) => {
+    const definition = scoreDictionaryByKey[key];
+
     if (key !== "quality") {
       return explanations.find((stat) => stat.key === key)!;
     }
 
     return {
       key,
-      label: statLabels[key],
+      label: definition.name,
       score: scores[key],
-      shortDescription: statDefinitions[key].shortDescription,
+      shortDescription: definition.shortDescription,
       explanation:
         "Profitability、Cash Power、Safetyの3スコアを単純平均して算出します。",
       positiveFactors: qualitySources.flatMap((stat) =>
@@ -272,7 +168,7 @@ function buildStatExplanations(
       insufficientDataFactors: qualitySources.flatMap((stat) =>
         stat.score === 0 ? [`${stat.label}: insufficient data`] : [],
       ),
-      relatedMetrics: statDefinitions[key].relatedMetrics,
+      relatedMetrics: definition.relatedMetrics,
     };
   });
 }
@@ -282,18 +178,18 @@ function buildStatExplanation(
   analysis: FinancialAnalysisResult[],
   score: number,
 ): CompanyCardStat {
-  const definition = statDefinitions[key];
+  const definition = scoreDictionaryByKey[key];
   const factors = definition.analysisIds.map((id) => {
     const result = analysis.find((item) => item.id === id);
     return {
-      label: analysisLabels[id] ?? id,
+      label: financialAnalysisLabels[id] ?? id,
       status: result?.status ?? "insufficient_data",
     };
   });
 
   return {
     key,
-    label: statLabels[key],
+    label: definition.name,
     score,
     shortDescription: definition.shortDescription,
     explanation:
@@ -401,10 +297,7 @@ function buildBadges(
     badges.push(
       positiveBadge(
         "cash-engine",
-        "Cash Engine",
-        "FCFの安定性を示すBadgeです。",
         "確認できる期間のfreeCashFlowが継続してプラスと判定されました。",
-        ["freeCashFlow"],
       ),
     );
   }
@@ -412,10 +305,7 @@ function buildBadges(
     badges.push(
       positiveBadge(
         "margin-climber",
-        "Margin Climber",
-        "営業利益率の改善傾向を示すBadgeです。",
         "operatingMarginが比較期間で改善傾向と判定されました。",
-        ["operatingMargin"],
       ),
     );
   }
@@ -426,10 +316,7 @@ function buildBadges(
     badges.push(
       positiveBadge(
         "dividend-knight",
-        "Dividend Knight",
-        "配当実績と配当性向の健全性を示すBadgeです。",
         "最新のdividendPerShareがプラスで、payoutRatioが過剰ではないと判定されました。",
-        ["dividendPerShare", "payoutRatio"],
       ),
     );
   }
@@ -437,10 +324,7 @@ function buildBadges(
     badges.push(
       positiveBadge(
         "balance-shield",
-        "Balance Shield",
-        "負債比率と自己資本比率による財務安全性を示すBadgeです。",
         "debtRatioが60%以下かつequityRatioが40%以上の基準を満たしました。",
-        ["debtRatio", "equityRatio"],
       ),
     );
   }
@@ -451,10 +335,7 @@ function buildBadges(
     badges.push(
       positiveBadge(
         "eps-booster",
-        "EPS Booster",
-        "EPSの改善または発行済株式数の減少を示すBadgeです。",
         "EPSと株価の方向性が整合、またはsharesOutstandingが減少傾向と判定されました。",
-        ["eps", "stockPrice", "sharesOutstanding"],
       ),
     );
   }
@@ -462,10 +343,7 @@ function buildBadges(
     badges.push(
       watchBadge(
         "receivable-watch",
-        "Receivable Watch",
-        "売掛金の増加ペースを確認するための注意Badgeです。",
         "accountsReceivableSalesRatioが比較期間で悪化傾向と判定されました。",
-        ["accountsReceivable", "accountsReceivableSalesRatio", "revenue"],
       ),
     );
   }
@@ -473,10 +351,7 @@ function buildBadges(
     badges.push(
       watchBadge(
         "inventory-watch",
-        "Inventory Watch",
-        "在庫の増加ペースを確認するための注意Badgeです。",
         "inventorySalesRatioが比較期間で悪化傾向と判定されました。",
-        ["inventory", "inventorySalesRatio", "revenue"],
       ),
     );
   }
@@ -491,20 +366,18 @@ function buildBadges(
     badges.push(
       watchBadge(
         "valuation-heat",
-        "Valuation Heat",
-        "PER・PBRの上昇による評価過熱を確認するBadgeです。",
         "Mock Financial AnalysisまたはGap AnalysisでPER / PBRの上昇が検知されました。",
-        ["per", "pbr", "eps", "stockPrice"],
       ),
     );
   }
   if (gapStatus === "warning") {
+    const definition = badgeDictionaryById["thesis-break-alert"];
     badges.push({
-      id: "thesis-break-alert",
-      label: "Thesis Break Alert",
+      id: definition.id,
+      label: definition.name,
       tone: "warning",
-      type: "warning",
-      description: "投資仮説との重大なギャップを確認するBadgeです。",
+      type: definition.type,
+      description: definition.description,
       reason:
         "Mock Gap Analysisの総合statusがwarningです。個別のGap Analysis項目を人間が確認してください。",
       relatedMetrics: gapAnalysis
@@ -526,37 +399,35 @@ function hasAnalysisStatus(
 
 function positiveBadge(
   id: string,
-  label: string,
-  description: string,
   reason: string,
-  relatedMetrics: string[],
 ): CompanyCardBadge {
+  const definition = badgeDictionaryById[id];
+
   return {
     id,
-    label,
+    label: definition.name,
     tone: "positive",
-    type: "positive",
-    description,
+    type: definition.type,
+    description: definition.description,
     reason,
-    relatedMetrics,
+    relatedMetrics: definition.relatedMetrics,
   };
 }
 
 function watchBadge(
   id: string,
-  label: string,
-  description: string,
   reason: string,
-  relatedMetrics: string[],
 ): CompanyCardBadge {
+  const definition = badgeDictionaryById[id];
+
   return {
     id,
-    label,
+    label: definition.name,
     tone: "watch",
-    type: "warning",
-    description,
+    type: definition.type,
+    description: definition.description,
     reason,
-    relatedMetrics,
+    relatedMetrics: definition.relatedMetrics,
   };
 }
 
