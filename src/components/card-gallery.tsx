@@ -7,6 +7,8 @@ import type { CompanyCardData } from "@/domain/company-card";
 type CardGalleryItem = {
   companyId: string;
   snapshotCount: number;
+  isWatchlist: boolean;
+  isDataInsufficient: boolean;
   card: CompanyCardData;
 };
 
@@ -23,6 +25,9 @@ type Filters = {
   level: string;
   thesisStatus: string;
   gapStatus: string;
+  watchlistOnly: boolean;
+  warningOnly: boolean;
+  dataInsufficientOnly: boolean;
 };
 
 const initialFilters: Filters = {
@@ -34,18 +39,28 @@ const initialFilters: Filters = {
   level: "",
   thesisStatus: "",
   gapStatus: "",
+  watchlistOnly: false,
+  warningOnly: false,
+  dataInsufficientOnly: false,
 };
 
 export function CardGallery({ items }: CardGalleryProps) {
   const [filters, setFilters] = useState(initialFilters);
   const options = useMemo(() => buildFilterOptions(items), [items]);
   const filteredItems = useMemo(
-    () => items.filter((item) => matchesFilters(item.card, filters)),
+    () => items.filter((item) => matchesFilters(item, filters)),
     [filters, items],
   );
   const hasActiveFilters = Object.values(filters).some(Boolean);
 
   function updateFilter(key: keyof Filters, value: string) {
+    setFilters((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateToggle(
+    key: "watchlistOnly" | "warningOnly" | "dataInsufficientOnly",
+    value: boolean,
+  ) {
     setFilters((current) => ({ ...current, [key]: value }));
   }
 
@@ -139,6 +154,26 @@ export function CardGallery({ items }: CardGalleryProps) {
             onChange={(value) => updateFilter("gapStatus", value)}
           />
         </div>
+
+        <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+          <FilterToggle
+            label="Watchlist only"
+            checked={filters.watchlistOnly}
+            onChange={(checked) => updateToggle("watchlistOnly", checked)}
+          />
+          <FilterToggle
+            label="Warning only"
+            checked={filters.warningOnly}
+            onChange={(checked) => updateToggle("warningOnly", checked)}
+          />
+          <FilterToggle
+            label="Data insufficient only"
+            checked={filters.dataInsufficientOnly}
+            onChange={(checked) =>
+              updateToggle("dataInsufficientOnly", checked)
+            }
+          />
+        </div>
       </section>
 
       <div className="flex items-center justify-between gap-4">
@@ -171,6 +206,34 @@ export function CardGallery({ items }: CardGalleryProps) {
         </section>
       )}
     </div>
+  );
+}
+
+function FilterToggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label
+      className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium transition ${
+        checked
+          ? "border-cyan-300 bg-cyan-50 text-cyan-800"
+          : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+      }`}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="h-4 w-4 accent-cyan-700"
+      />
+      {label}
+    </label>
   );
 }
 
@@ -238,7 +301,8 @@ function uniqueSorted(
   return [...new Set(values)].sort(compare);
 }
 
-function matchesFilters(card: CompanyCardData, filters: Filters) {
+function matchesFilters(item: CardGalleryItem, filters: Filters) {
+  const { card } = item;
   const query = filters.query.trim().toLocaleLowerCase();
   const searchableText = [card.ticker, card.companyName, card.industry]
     .join(" ")
@@ -256,6 +320,9 @@ function matchesFilters(card: CompanyCardData, filters: Filters) {
     (!filters.level || card.level.toString() === filters.level) &&
     (!filters.thesisStatus ||
       card.thesisStatus === filters.thesisStatus) &&
-    (!filters.gapStatus || card.gapStatus === filters.gapStatus)
+    (!filters.gapStatus || card.gapStatus === filters.gapStatus) &&
+    (!filters.watchlistOnly || item.isWatchlist) &&
+    (!filters.warningOnly || card.gapStatus === "warning") &&
+    (!filters.dataInsufficientOnly || item.isDataInsufficient)
   );
 }

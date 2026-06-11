@@ -1,5 +1,6 @@
 import "server-only";
 
+import { DecisionType } from "@/generated/prisma/enums";
 import { buildCompanyCard } from "@/domain/company-card";
 import { analyzeFinancialSnapshots } from "@/domain/financial-analysis";
 import { analyzeThesisGap } from "@/domain/thesis-gap-analysis";
@@ -54,6 +55,10 @@ export async function getCompanyCardGalleryItems() {
     return {
       companyId: company.id,
       snapshotCount: company.financialSnapshots.length,
+      isWatchlist:
+        latestDecision?.decision === DecisionType.BUY ||
+        latestDecision?.decision === DecisionType.MONITOR,
+      isDataInsufficient: company.financialSnapshots.length < 2,
       card: buildCompanyCard({
         company: {
           ticker: company.ticker,
