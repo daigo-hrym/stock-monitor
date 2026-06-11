@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { FinancialSnapshot } from "@/generated/prisma/client";
 import { DecisionType } from "@/generated/prisma/enums";
+import { CompanyCard } from "@/components/company-card";
 import { FormMessage } from "@/components/form-message";
 import { InvestmentDecisionSection } from "@/components/investment-decision-section";
 import { InvestmentThesisSection } from "@/components/investment-thesis-section";
 import { MockGapAnalysis } from "@/components/mock-gap-analysis";
 import { MockFinancialAnalysis } from "@/components/mock-financial-analysis";
 import { ObservationLogSection } from "@/components/observation-log-section";
+import { buildCompanyCard } from "@/domain/company-card";
 import { analyzeFinancialSnapshots } from "@/domain/financial-analysis";
 import { analyzeThesisGap } from "@/domain/thesis-gap-analysis";
 import {
@@ -121,6 +123,20 @@ export default async function CompanyDetailPage({
     thesis: latestThesis,
     observation: latestObservation,
   });
+  const companyCard = buildCompanyCard({
+    company: {
+      ticker: company.ticker,
+      name: company.name,
+      exchange: company.exchange,
+      industry: company.industry,
+    },
+    snapshots: company.financialSnapshots,
+    financialAnalysis: analysisResults,
+    latestDecision: company.investmentDecisions[0] ?? null,
+    hasThesis: Boolean(latestThesis),
+    hasObservation: Boolean(latestObservation),
+    gapAnalysis: gapAnalysisResults,
+  });
 
   return (
     <div className="space-y-10">
@@ -161,6 +177,8 @@ export default async function CompanyDetailPage({
           </div>
         </dl>
       </header>
+
+      <CompanyCard card={companyCard} />
 
       <MockFinancialAnalysis results={analysisResults} />
 
