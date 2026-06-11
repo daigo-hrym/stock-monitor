@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { createResearchTheme } from "./actions";
+import Link from "next/link";
+import { createResearchTheme, deleteResearchTheme } from "./actions";
 import { ResearchThemeStatus } from "@/generated/prisma/enums";
 import { CollapsibleForm } from "@/components/collapsible-form";
+import { ConfirmedDeleteButton } from "@/components/confirmed-delete-button";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
@@ -35,6 +37,13 @@ export default async function ResearchThemesPage({
   const [themes, message] = await Promise.all([
     prisma.researchTheme.findMany({
       orderBy: [{ createdAt: "desc" }, { title: "asc" }],
+      include: {
+        _count: {
+          select: {
+            companies: true,
+          },
+        },
+      },
     }),
     searchParams,
   ]);
@@ -136,9 +145,21 @@ export default async function ResearchThemesPage({
               >
                 <div className="flex items-start justify-between gap-4">
                   <h3 className="font-semibold text-slate-950">{theme.title}</h3>
-                  <span className="shrink-0 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-medium text-cyan-700">
-                    {statusLabels[theme.status]}
-                  </span>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <span className="shrink-0 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-medium text-cyan-700">
+                      {statusLabels[theme.status]}
+                    </span>
+                    <Link
+                      href={`/research-themes/${theme.id}/edit`}
+                      className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    >
+                      Edit
+                    </Link>
+                    <ConfirmedDeleteButton
+                      action={deleteResearchTheme.bind(null, theme.id)}
+                      confirmationMessage={`${theme.title} を削除します。関連Companyがある場合は削除できません。`}
+                    />
+                  </div>
                 </div>
                 <dl className="mt-4 space-y-4 text-sm">
                   <div>
@@ -151,6 +172,17 @@ export default async function ResearchThemesPage({
                     <dt className="font-medium text-slate-500">検索条件</dt>
                     <dd className="mt-1 whitespace-pre-wrap text-slate-700">
                       {theme.searchCriteria}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-slate-500">
+                      関連Company
+                    </dt>
+                    <dd className="mt-1 text-slate-700">
+                      {theme._count.companies}件
+                      {theme._count.companies > 0
+                        ? "（関連解除まで削除不可）"
+                        : ""}
                     </dd>
                   </div>
                 </dl>

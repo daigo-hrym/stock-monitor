@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { createCompany } from "./actions";
+import { createCompany, deleteCompany } from "./actions";
 import { CollapsibleForm } from "@/components/collapsible-form";
+import { ConfirmedDeleteButton } from "@/components/confirmed-delete-button";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
@@ -32,6 +33,9 @@ export default async function CompaniesPage({
         _count: {
           select: {
             financialSnapshots: true,
+            investmentDecisions: true,
+            investmentTheses: true,
+            observationLogs: true,
           },
         },
       },
@@ -143,6 +147,7 @@ export default async function CompaniesPage({
                     <th className="px-5 py-3">業種</th>
                     <th className="px-5 py-3">通貨</th>
                     <th className="px-5 py-3">Snapshots</th>
+                    <th className="px-5 py-3">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -170,6 +175,29 @@ export default async function CompaniesPage({
                       </td>
                       <td className="px-5 py-4 text-slate-600">
                         {company._count.financialSnapshots}
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex flex-wrap gap-2">
+                          <Link
+                            href={`/companies/${company.id}/edit`}
+                            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                          >
+                            Edit
+                          </Link>
+                          <ConfirmedDeleteButton
+                            action={deleteCompany.bind(null, company.id)}
+                            confirmationMessage={`${company.ticker} / ${company.name} を削除します。関連データがある場合は削除できません。`}
+                          />
+                        </div>
+                        {company._count.financialSnapshots +
+                          company._count.investmentDecisions +
+                          company._count.investmentTheses +
+                          company._count.observationLogs >
+                        0 ? (
+                          <p className="mt-2 text-xs text-slate-500">
+                            関連データあり: 削除不可
+                          </p>
+                        ) : null}
                       </td>
                     </tr>
                   ))}

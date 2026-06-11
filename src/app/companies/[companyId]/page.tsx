@@ -161,12 +161,22 @@ export default async function CompanyDetailPage({
       <FormMessage error={message.error} success={message.success} />
 
       <header className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <p className="text-xs font-semibold tracking-[0.18em] text-cyan-700 uppercase">
-          {company.ticker} · {company.exchange}
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-          {company.name}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold tracking-[0.18em] text-cyan-700 uppercase">
+              {company.ticker} · {company.exchange}
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
+              {company.name}
+            </h1>
+          </div>
+          <Link
+            href={`/companies/${company.id}/edit`}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            Edit Company
+          </Link>
+        </div>
         <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-slate-500">industry</dt>
