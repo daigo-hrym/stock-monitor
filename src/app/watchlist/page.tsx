@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DecisionType } from "@/generated/prisma/enums";
 import { PageHeader } from "@/components/page-header";
+import { NextActionSummary } from "@/components/next-action-summary";
 import type { ThesisGapAnalysisStatus } from "@/domain/thesis-gap-analysis";
 import {
   formatDecimal,
@@ -64,6 +65,8 @@ export default async function WatchlistPage() {
               latestObservation,
               gapStatus,
               priceChange,
+              nextAction,
+              staleness,
             }) => (
               <article
                 key={company.id}
@@ -135,6 +138,14 @@ export default async function WatchlistPage() {
                     }
                   />
                 </dl>
+
+                <div className="mt-5">
+                  <NextActionSummary
+                    nextAction={nextAction}
+                    staleness={staleness}
+                    compact
+                  />
+                </div>
 
                 {latestObservation ? (
                   <div className="mt-5 rounded-lg bg-slate-50 p-4">

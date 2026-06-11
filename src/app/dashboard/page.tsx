@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NextActionSummary } from "@/components/next-action-summary";
 import { PageHeader } from "@/components/page-header";
 import { formatPeriodEndDate } from "@/lib/financial-snapshot";
 import { getDashboardData } from "@/lib/dashboard-data";
@@ -74,6 +75,48 @@ export default async function DashboardPage() {
             <p className="mt-1 text-xs text-slate-500">{summary.note}</p>
           </Link>
         ))}
+      </section>
+
+      <section>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-950">
+              Next Actions
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              登録不足、観察の停滞、Gap warningを優先順に表示します。
+            </p>
+          </div>
+          <span className="text-sm text-slate-500">
+            {data.nextActions.length}件
+          </span>
+        </div>
+        {data.nextActions.length === 0 ? (
+          <EmptyState message="確認対象のCompanyはありません。" />
+        ) : (
+          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            {data.nextActions.map((item) => (
+              <article
+                key={item.company.id}
+                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+              >
+                <Link
+                  href={`/companies/${item.company.id}`}
+                  className="font-mono text-xs text-slate-500 hover:text-cyan-700 hover:underline"
+                >
+                  {item.company.ticker} · {item.company.name}
+                </Link>
+                <div className="mt-3">
+                  <NextActionSummary
+                    nextAction={item.nextAction}
+                    staleness={item.staleness}
+                    compact
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <div className="grid gap-6 xl:grid-cols-2">

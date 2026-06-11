@@ -4,6 +4,11 @@ import {
   generateDynamicNotifications,
   type NotificationSeverity,
 } from "@/domain/dynamic-notifications";
+import { buildCompanyNextAction } from "@/domain/next-action";
+import {
+  analyzeThesisGap,
+  summarizeThesisGapStatus,
+} from "@/domain/thesis-gap-analysis";
 import { prisma } from "@/lib/prisma";
 import { getWatchlistItems } from "@/lib/watchlist-data";
 
@@ -30,8 +35,12 @@ export async function getNotificationOverview() {
 }
 
 export async function getDashboardData() {
-  const [{ watchlistItems, notifications, counts }, recentCompanies, recentObservations] =
-    await Promise.all([
+  const [
+    { watchlistItems, notifications, counts },
+    recentCompanies,
+    recentObservations,
+    actionCompanies,
+  ] = await Promise.all([
       getNotificationOverview(),
       prisma.company.findMany({
         orderBy: [{ createdAt: "desc" }],
@@ -61,7 +70,74 @@ export async function getDashboardData() {
           },
         },
       }),
+      prisma.company.findMany({
+        include: {
+          financialSnapshots: {
+            orderBy: [{ periodEndDate: "desc" }],
+            take: 2,
+          },
+          investmentDecisions: {
+            include: {
+              investmentThesis: {
+                include: {
+                  observationLogs: {
+                    orderBy: [
+                      { observedAt: "desc" },
+                      { createdAt: "desc" },
+                    ],
+                    take: 1,
+                  },
+                },
+              },
+            },
+            orderBy: [{ decisionDate: "desc" }, { createdAt: "desc" }],
+            take: 1,
+          },
+        },
+        orderBy: [{ name: "asc" }, { ticker: "asc" }],
+      }),
     ]);
+  const nextActions = actionCompanies
+    .map((company) => {
+      const latestDecision = company.investmentDecisions[0] ?? null;
+      const latestThesis = latestDecision?.investmentThesis ?? null;
+      const latestObservation = latestThesis?.observationLogs[0] ?? null;
+      const gapAnalysis = analyzeThesisGap({
+        snapshots: [...company.financialSnapshots].reverse(),
+        thesis: latestThesis
+          ? {
+              ...latestThesis,
+              investmentDecision: {
+                decisionPrice: latestDecision.decisionPrice,
+              },
+            }
+          : null,
+        observation: latestObservation,
+      });
+      const actionState = buildCompanyNextAction({
+        companyId: company.id,
+        snapshotCount: company.financialSnapshots.length,
+        latestDecision,
+        hasThesis: Boolean(latestThesis),
+        latestObservationAt: latestObservation?.observedAt ?? null,
+        gapStatus: summarizeThesisGapStatus(gapAnalysis),
+      });
+
+      return {
+        company: {
+          id: company.id,
+          ticker: company.ticker,
+          name: company.name,
+        },
+        ...actionState,
+      };
+    })
+    .sort(
+      (left, right) =>
+        actionPriority[left.nextAction.priority] -
+          actionPriority[right.nextAction.priority] ||
+        left.company.name.localeCompare(right.company.name, "ja"),
+    );
 
   return {
     watchlistItems,
@@ -77,5 +153,12 @@ export async function getDashboardData() {
     ).length,
     recentCompanies,
     recentObservations,
+    nextActions,
   };
 }
+
+const actionPriority = {
+  high: 0,
+  medium: 1,
+  normal: 2,
+} as const;

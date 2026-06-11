@@ -7,6 +7,7 @@ import {
   analyzeThesisGap,
   summarizeThesisGapStatus,
 } from "@/domain/thesis-gap-analysis";
+import { buildCompanyNextAction } from "@/domain/next-action";
 import { prisma } from "@/lib/prisma";
 
 export const getWatchlistItems = cache(async function getWatchlistItems() {
@@ -62,6 +63,16 @@ export const getWatchlistItems = cache(async function getWatchlistItems() {
       observation: latestObservation,
     });
 
+    const gapStatus = summarizeThesisGapStatus(gapAnalysisResults);
+    const actionState = buildCompanyNextAction({
+      companyId: company.id,
+      snapshotCount: company.financialSnapshots.length,
+      latestDecision,
+      hasThesis: Boolean(latestThesis),
+      latestObservationAt: latestObservation?.observedAt ?? null,
+      gapStatus,
+    });
+
     return [
       {
         company,
@@ -69,7 +80,8 @@ export const getWatchlistItems = cache(async function getWatchlistItems() {
         latestThesis,
         latestObservation,
         gapAnalysisResults,
-        gapStatus: summarizeThesisGapStatus(gapAnalysisResults),
+        gapStatus,
+        ...actionState,
         priceChange: calculatePriceChange(
           latestDecision.decisionPrice,
           latestObservation?.currentPrice,

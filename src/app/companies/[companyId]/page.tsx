@@ -9,9 +9,11 @@ import { InvestmentDecisionSection } from "@/components/investment-decision-sect
 import { InvestmentThesisSection } from "@/components/investment-thesis-section";
 import { MockGapAnalysis } from "@/components/mock-gap-analysis";
 import { MockFinancialAnalysis } from "@/components/mock-financial-analysis";
+import { NextActionSummary } from "@/components/next-action-summary";
 import { ObservationLogSection } from "@/components/observation-log-section";
 import { buildCompanyCard } from "@/domain/company-card";
 import { analyzeFinancialSnapshots } from "@/domain/financial-analysis";
+import { buildCompanyNextAction } from "@/domain/next-action";
 import { analyzeThesisGap } from "@/domain/thesis-gap-analysis";
 import {
   financialSnapshotFieldGroups,
@@ -137,6 +139,14 @@ export default async function CompanyDetailPage({
     hasObservation: Boolean(latestObservation),
     gapAnalysis: gapAnalysisResults,
   });
+  const actionState = buildCompanyNextAction({
+    companyId: company.id,
+    snapshotCount: company.financialSnapshots.length,
+    latestDecision: company.investmentDecisions[0] ?? null,
+    hasThesis: Boolean(latestThesis),
+    latestObservationAt: latestObservation?.observedAt ?? null,
+    gapStatus: companyCard.gapStatus,
+  });
 
   return (
     <div className="space-y-10">
@@ -177,6 +187,11 @@ export default async function CompanyDetailPage({
           </div>
         </dl>
       </header>
+
+      <NextActionSummary
+        nextAction={actionState.nextAction}
+        staleness={actionState.staleness}
+      />
 
       <nav
         aria-label="Company detail sections"
