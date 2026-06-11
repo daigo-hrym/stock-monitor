@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { DictionaryHelpLink } from "@/components/dictionary-help-link";
 import {
   buildComparisonDifferenceExplanation,
   type ScoreDifferenceExplanation,
@@ -158,12 +159,17 @@ function ScoreDifferenceExplanationSection({
 }) {
   return (
     <section>
-      <h2 className="text-lg font-semibold text-slate-950">
-        Score Difference Explanation
-      </h2>
-      <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-        Company Cardの算出要因とDictionary定義を使い、選択中Companyの主要な差を説明します。比較補助であり、投資助言や推奨順位ではありません。
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-950">
+            Score Difference Explanation
+          </h2>
+          <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
+            Company Cardの算出要因とDictionary定義を使い、選択中Companyの主要な差を説明します。比較結果は投資判断ではなく、確認観点の提示です。
+          </p>
+        </div>
+        <DictionaryHelpLink label="Check Dictionary for score and badge definitions" />
+      </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         {explanations.map((explanation) => (

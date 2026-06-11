@@ -3,6 +3,7 @@ import type {
   CompanyCardData,
   CompanyCardStat,
 } from "@/domain/company-card";
+import { DictionaryHelpLink } from "@/components/dictionary-help-link";
 
 type CompanyCardExplanationsProps = {
   card: CompanyCardData;
@@ -25,12 +26,17 @@ export function CompanyCardExplanations({
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold text-slate-950">
-          Score Explanation
-        </h2>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-          各スコアを構成するMock Financial Analysisの判定と、使用する財務指標を確認できます。
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-950">
+              Score Explanation
+            </h2>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
+              各スコアを構成するMock Financial Analysisの判定と、使用する財務指標を確認できます。
+            </p>
+          </div>
+          <DictionaryHelpLink label="Dictionaryで全定義を見る" />
+        </div>
         <div className="mt-4 grid gap-4 xl:grid-cols-2">
           {card.stats.map((stat) => (
             <StatExplanation key={stat.key} stat={stat} />
@@ -39,12 +45,20 @@ export function CompanyCardExplanations({
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold text-slate-950">
-          Badge Explanation
-        </h2>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-          現在付与されているBadgeの条件と、確認対象の指標を表示します。
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-950">
+              Badge Explanation
+            </h2>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
+              現在付与されているBadgeの条件と、確認対象の指標を表示します。
+            </p>
+          </div>
+          <DictionaryHelpLink
+            label="DictionaryでBadge定義を見る"
+            section="badges"
+          />
+        </div>
         {card.badges.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-6">
             <h3 className="font-semibold text-slate-950">No badges yet</h3>
@@ -60,9 +74,11 @@ export function CompanyCardExplanations({
                 className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <h3 className="font-semibold text-slate-950">
-                    {badge.label}
-                  </h3>
+                  <DictionaryHelpLink
+                    label={badge.label}
+                    badgeId={badge.id}
+                    className="font-semibold text-slate-950 hover:text-cyan-800"
+                  />
                   <span
                     className={`rounded-full border px-2.5 py-1 font-mono text-xs font-medium ${badgeTypeStyles[badge.type]}`}
                   >
@@ -96,7 +112,11 @@ function StatExplanation({ stat }: { stat: CompanyCardStat }) {
       <summary className="cursor-pointer list-none p-5">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="font-semibold text-slate-950">{stat.label}</h3>
+            <DictionaryHelpLink
+              label={stat.label}
+              scoreKey={stat.key}
+              className="font-semibold text-slate-950 hover:text-cyan-800"
+            />
             <p className="mt-1 text-sm text-slate-600">
               {stat.shortDescription}
             </p>

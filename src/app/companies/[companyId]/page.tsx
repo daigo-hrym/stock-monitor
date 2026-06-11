@@ -5,6 +5,7 @@ import type { FinancialSnapshot } from "@/generated/prisma/client";
 import { DecisionType } from "@/generated/prisma/enums";
 import { CompanyCard } from "@/components/company-card";
 import { CompanyCardExplanations } from "@/components/company-card-explanations";
+import { DictionaryHelpLink } from "@/components/dictionary-help-link";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { InvestmentDecisionSection } from "@/components/investment-decision-section";
@@ -225,6 +226,12 @@ export default async function CompanyDetailPage({
       </nav>
 
       <div id="company-card" className="scroll-mt-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-200 bg-cyan-50/60 px-4 py-3">
+          <p className="text-sm text-cyan-950">
+            Company CardのScoreとBadgeの共通定義はDictionaryで確認できます。
+          </p>
+          <DictionaryHelpLink label="Open Dictionary" />
+        </div>
         <CompanyCard card={companyCard} />
       </div>
 

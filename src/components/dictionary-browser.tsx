@@ -10,6 +10,7 @@ import type {
 type DictionaryBrowserProps = {
   scores: ScoreDictionaryEntry[];
   badges: BadgeDictionaryEntry[];
+  initialSection?: DictionarySection;
 };
 
 type DictionarySection = "scores" | "badges";
@@ -24,8 +25,9 @@ const badgeStyles: Record<DictionaryBadgeType, string> = {
 export function DictionaryBrowser({
   scores,
   badges,
+  initialSection = "scores",
 }: DictionaryBrowserProps) {
-  const [section, setSection] = useState<DictionarySection>("scores");
+  const [section, setSection] = useState<DictionarySection>(initialSection);
   const [query, setQuery] = useState("");
   const [badgeFilter, setBadgeFilter] = useState<BadgeFilter>("all");
   const normalizedQuery = query.trim().toLowerCase();
@@ -149,7 +151,10 @@ export function DictionaryBrowser({
 
 function ScoreDictionaryCard({ score }: { score: ScoreDictionaryEntry }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article
+      id={`score-${score.key}`}
+      className="scroll-mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+    >
       <p className="font-mono text-xs text-cyan-700">Financial Stat</p>
       <h2 className="mt-1 text-xl font-semibold text-slate-950">
         {score.name}
@@ -185,7 +190,10 @@ function ScoreDictionaryCard({ score }: { score: ScoreDictionaryEntry }) {
 
 function BadgeDictionaryCard({ badge }: { badge: BadgeDictionaryEntry }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article
+      id={`badge-${badge.id}`}
+      className="scroll-mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-mono text-xs text-cyan-700">Company Card Badge</p>
