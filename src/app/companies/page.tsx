@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createCompany } from "./actions";
+import { CollapsibleForm } from "@/components/collapsible-form";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
 import { prisma } from "@/lib/prisma";
@@ -45,9 +46,12 @@ export default async function CompaniesPage({
 
       <FormMessage error={message.error} success={message.success} />
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-950">会社を登録</h2>
-        <form action={createCompany} className="mt-5 grid gap-4 md:grid-cols-2">
+      <CollapsibleForm
+        buttonLabel="Add Company"
+        title="会社を登録"
+        defaultOpen={Boolean(message.error)}
+      >
+        <form action={createCompany} className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-medium text-slate-700">
             証券コード
             <input
@@ -108,7 +112,7 @@ export default async function CompaniesPage({
             </button>
           </div>
         </form>
-      </section>
+      </CollapsibleForm>
 
       <section>
         <div className="flex items-center justify-between">

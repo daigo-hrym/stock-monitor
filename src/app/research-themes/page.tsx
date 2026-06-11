@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { createResearchTheme } from "./actions";
 import { ResearchThemeStatus } from "@/generated/prisma/enums";
+import { CollapsibleForm } from "@/components/collapsible-form";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
 import { prisma } from "@/lib/prisma";
@@ -45,11 +46,12 @@ export default async function ResearchThemesPage({
 
       <FormMessage error={message.error} success={message.success} />
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-950">
-          調査テーマを登録
-        </h2>
-        <form action={createResearchTheme} className="mt-5 grid gap-4">
+      <CollapsibleForm
+        buttonLabel="Add Research Theme"
+        title="調査テーマを登録"
+        defaultOpen={Boolean(message.error)}
+      >
+        <form action={createResearchTheme} className="grid gap-4">
           <label className="text-sm font-medium text-slate-700">
             タイトル
             <input
@@ -104,7 +106,7 @@ export default async function ResearchThemesPage({
             登録する
           </button>
         </form>
-      </section>
+      </CollapsibleForm>
 
       <section>
         <div className="flex items-center justify-between">

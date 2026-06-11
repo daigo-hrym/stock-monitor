@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createFinancialSnapshot } from "./actions";
+import { CollapsibleForm } from "@/components/collapsible-form";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -82,17 +83,18 @@ export default async function FinancialSnapshotsPage({
 
       <FormMessage error={message.error} success={message.success} />
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-950">
-          Financial Snapshotを登録
-        </h2>
-
+      <CollapsibleForm
+        buttonLabel="Add Financial Snapshot"
+        title="Financial Snapshotを登録"
+        description="金額項目の単位はユーザー入力単位に依存します。"
+        defaultOpen={Boolean(message.error || selectedCompanyId)}
+      >
         {companies.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-600">
+          <p className="text-sm text-slate-600">
             先にCompaniesページで会社を登録してください。
           </p>
         ) : (
-          <form action={createFinancialSnapshot} className="mt-6 space-y-8">
+          <form action={createFinancialSnapshot} className="space-y-8">
             <fieldset>
               <legend className="text-sm font-semibold text-slate-950">
                 基本情報
@@ -182,7 +184,7 @@ export default async function FinancialSnapshotsPage({
             </button>
           </form>
         )}
-      </section>
+      </CollapsibleForm>
 
       <section>
         <div className="flex items-center justify-between">
