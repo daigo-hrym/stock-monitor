@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 
 type FinancialSnapshotsPageProps = {
   searchParams: Promise<{
+    companyId?: string;
     error?: string;
     success?: string;
   }>;
@@ -57,6 +58,11 @@ export default async function FinancialSnapshotsPage({
     }),
     searchParams,
   ]);
+  const selectedCompanyId = companies.some(
+    (company) => company.id === message.companyId,
+  )
+    ? message.companyId
+    : "";
 
   const snapshotsByCompany = Map.groupBy(
     snapshots,
@@ -97,7 +103,7 @@ export default async function FinancialSnapshotsPage({
                   <select
                     className={inputClassName}
                     name="companyId"
-                    defaultValue=""
+                    defaultValue={selectedCompanyId}
                     required
                   >
                     <option value="" disabled>

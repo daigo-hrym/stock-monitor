@@ -178,11 +178,33 @@ export default async function CompanyDetailPage({
         </dl>
       </header>
 
-      <CompanyCard card={companyCard} />
+      <nav
+        aria-label="Company detail sections"
+        className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
+      >
+        <SectionLink href="#company-card" label="Company Card" />
+        <SectionLink href="#financials" label="Financials" />
+        <SectionLink href="#decision" label="Decision" />
+        <SectionLink href="#thesis" label="Thesis" />
+        <SectionLink href="#observation" label="Observation" />
+        <SectionLink href="#gap-analysis" label="Gap Analysis" />
+        <Link
+          href={`/financial-snapshots?companyId=${company.id}`}
+          className="rounded-lg bg-slate-950 px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+        >
+          Snapshotを登録
+        </Link>
+      </nav>
 
-      <MockFinancialAnalysis results={analysisResults} />
+      <div id="company-card" className="scroll-mt-6">
+        <CompanyCard card={companyCard} />
+      </div>
 
-      <section>
+      <div id="mock-financial-analysis" className="scroll-mt-6">
+        <MockFinancialAnalysis results={analysisResults} />
+      </div>
+
+      <section id="financials" className="scroll-mt-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-slate-950">
@@ -193,7 +215,7 @@ export default async function CompanyDetailPage({
             </p>
           </div>
           <Link
-            href="/financial-snapshots"
+            href={`/financial-snapshots?companyId=${company.id}`}
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
           >
             Snapshotを登録
@@ -243,26 +265,45 @@ export default async function CompanyDetailPage({
         )}
       </section>
 
-      <InvestmentDecisionSection
-        companyId={company.id}
-        decisions={company.investmentDecisions}
-      />
+      <div id="decision" className="scroll-mt-6">
+        <InvestmentDecisionSection
+          companyId={company.id}
+          decisions={company.investmentDecisions}
+        />
+      </div>
 
-      <InvestmentThesisSection
-        companyId={company.id}
-        eligibleDecisions={eligibleDecisions}
-        theses={company.investmentTheses}
-      />
+      <div id="thesis" className="scroll-mt-6">
+        <InvestmentThesisSection
+          companyId={company.id}
+          eligibleDecisions={eligibleDecisions}
+          theses={company.investmentTheses}
+        />
+      </div>
 
-      <ObservationLogSection
-        companyId={company.id}
-        theses={company.investmentTheses}
-        observations={company.observationLogs}
-        currency={company.currency}
-      />
+      <div id="observation" className="scroll-mt-6">
+        <ObservationLogSection
+          companyId={company.id}
+          theses={company.investmentTheses}
+          observations={company.observationLogs}
+          currency={company.currency}
+        />
+      </div>
 
-      <MockGapAnalysis results={gapAnalysisResults} />
+      <div id="gap-analysis" className="scroll-mt-6">
+        <MockGapAnalysis results={gapAnalysisResults} />
+      </div>
     </div>
+  );
+}
+
+function SectionLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
+    >
+      {label}
+    </a>
   );
 }
 

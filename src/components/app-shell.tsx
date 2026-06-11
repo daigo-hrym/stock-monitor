@@ -1,13 +1,13 @@
 import Link from "next/link";
+import { NotificationBell } from "@/components/notification-bell";
+import { getNotificationOverview } from "@/lib/dashboard-data";
 
 const navigation = [
   { href: "/dashboard", label: "Dashboard" },
-  { href: "/research-themes", label: "Research Themes" },
+  { href: "/research-themes", label: "Research" },
   { href: "/companies", label: "Companies" },
-  { href: "/cards", label: "Cards" },
-  { href: "/financial-snapshots", label: "Financial Snapshots" },
   { href: "/watchlist", label: "Watchlist" },
-  { href: "/notifications", label: "Notifications" },
+  { href: "/cards", label: "Gallery" },
 ];
 
 const principles = [
@@ -16,7 +16,11 @@ const principles = [
   "当初仮説と現在状況のギャップを追う",
 ];
 
-export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) {
+export async function AppShell({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  const { counts } = await getNotificationOverview();
+
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[17rem_1fr]">
       <aside className="border-b border-slate-800 bg-slate-950 px-5 py-6 text-slate-100 lg:min-h-screen lg:border-r lg:border-b-0">
@@ -56,10 +60,11 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
       </aside>
 
       <div className="min-w-0">
-        <header className="border-b border-slate-200 bg-white px-6 py-4 lg:px-10">
+        <header className="flex min-h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-3 lg:px-10">
           <p className="text-sm text-slate-600">
             仮説を記録し、事実の変化を追い、判断は人間が行う。
           </p>
+          <NotificationBell counts={counts} />
         </header>
         <main className="px-6 py-8 lg:px-10 lg:py-10">{children}</main>
       </div>

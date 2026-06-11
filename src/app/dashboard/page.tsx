@@ -1,46 +1,163 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { formatPeriodEndDate } from "@/lib/financial-snapshot";
+import { getDashboardData } from "@/lib/dashboard-data";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
-const summaries = [
-  { label: "Research Themes", value: "0", note: "調査中のテーマ" },
-  { label: "Companies", value: "0", note: "登録済み銘柄" },
-  { label: "Watchlist", value: "0", note: "経過観察中" },
-  { label: "Notifications", value: "0", note: "未確認の変化" },
-];
+export const dynamic = "force-dynamic";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const data = await getDashboardData();
+  const summaries = [
+    {
+      label: "Watchlist",
+      value: data.watchlistItems.length,
+      note: "BUY / MONITOR対象",
+      href: "/watchlist",
+    },
+    {
+      label: "High notifications",
+      value: data.counts.high,
+      note: "優先確認",
+      href: "/notifications",
+    },
+    {
+      label: "Medium notifications",
+      value: data.counts.medium,
+      note: "継続確認",
+      href: "/notifications",
+    },
+    {
+      label: "Thesis not set",
+      value: data.thesisMissingCount,
+      note: "仮説登録が必要",
+      href: "/watchlist",
+    },
+    {
+      label: "Observation not set",
+      value: data.observationMissingCount,
+      note: "経過観察が必要",
+      href: "/watchlist",
+    },
+    {
+      label: "Warning companies",
+      value: data.warningCompanyCount,
+      note: "Gap Analysis warning",
+      href: "/notifications",
+    },
+  ];
+
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Dashboard"
-        description="調査テーマ、銘柄、投資仮説の現在地を一覧で確認します。"
+        title="Today’s Review"
+        description="監視対象の変化、不足している記録、最近追加された企業と観察ログを確認します。Mock分析は確認観点を提示し、最終判断は人間が行います。"
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {summaries.map((summary) => (
-          <article
+          <Link
             key={summary.label}
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+            href={summary.href}
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300 hover:shadow"
           >
-            <p className="text-sm font-medium text-slate-600">{summary.label}</p>
+            <p className="text-sm font-medium text-slate-600">
+              {summary.label}
+            </p>
             <p className="mt-3 text-3xl font-semibold text-slate-950">
               {summary.value}
             </p>
             <p className="mt-1 text-xs text-slate-500">{summary.note}</p>
-          </article>
+          </Link>
         ))}
       </section>
 
-      <section className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-8">
-        <h2 className="font-semibold text-slate-900">Recent activity</h2>
-        <p className="mt-2 text-sm text-slate-600">
-          まだ記録はありません。今後、仮説更新やギャップ検知の履歴を表示します。
-        </p>
-      </section>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-semibold text-slate-950">
+              Recent Companies
+            </h2>
+            <Link
+              href="/companies"
+              className="text-sm font-medium text-cyan-700 hover:underline"
+            >
+              Companiesへ
+            </Link>
+          </div>
+          {data.recentCompanies.length === 0 ? (
+            <EmptyState message="Companyはまだ登録されていません。" />
+          ) : (
+            <div className="mt-4 space-y-3">
+              {data.recentCompanies.map((company) => (
+                <Link
+                  key={company.id}
+                  href={`/companies/${company.id}`}
+                  className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300"
+                >
+                  <div>
+                    <p className="font-mono text-xs text-slate-500">
+                      {company.ticker} · {company.exchange}
+                    </p>
+                    <p className="mt-1 font-semibold text-slate-950">
+                      {company.name}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {company.industry || "No data"}
+                    </p>
+                  </div>
+                  <time className="shrink-0 text-xs text-slate-500">
+                    {formatPeriodEndDate(company.createdAt)}
+                  </time>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-slate-950">
+            Recent Observation Logs
+          </h2>
+          {data.recentObservations.length === 0 ? (
+            <EmptyState message="Observation Logはまだ登録されていません。" />
+          ) : (
+            <div className="mt-4 space-y-3">
+              {data.recentObservations.map((observation) => (
+                <Link
+                  key={observation.id}
+                  href={`/companies/${observation.company.id}#observation`}
+                  className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <p className="font-mono text-xs text-slate-500">
+                      {observation.company.ticker} · {observation.company.name}
+                    </p>
+                    <time className="shrink-0 text-xs text-slate-500">
+                      {formatPeriodEndDate(observation.observedAt)}
+                    </time>
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-700">
+                    {observation.summary}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white/70 p-6 text-sm text-slate-600">
+      {message}
     </div>
   );
 }

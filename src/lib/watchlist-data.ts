@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { DecisionType } from "@/generated/prisma/enums";
 import { decimalToNumber } from "@/domain/financial-analysis";
 import {
@@ -8,7 +9,7 @@ import {
 } from "@/domain/thesis-gap-analysis";
 import { prisma } from "@/lib/prisma";
 
-export async function getWatchlistItems() {
+export const getWatchlistItems = cache(async function getWatchlistItems() {
   const companies = await prisma.company.findMany({
     include: {
       investmentDecisions: {
@@ -76,7 +77,7 @@ export async function getWatchlistItems() {
       },
     ];
   });
-}
+});
 
 function calculatePriceChange(
   decisionPrice: { toString(): string } | null,
