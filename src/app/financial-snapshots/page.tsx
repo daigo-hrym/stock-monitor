@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createFinancialSnapshot } from "./actions";
 import { CollapsibleForm } from "@/components/collapsible-form";
 import { EmptyState } from "@/components/empty-state";
+import { FinancialSnapshotCsvImport } from "@/components/financial-snapshot-csv-import";
 import { FormMessage } from "@/components/form-message";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -192,6 +193,14 @@ export default async function FinancialSnapshotsPage({
             </button>
           </form>
         )}
+      </CollapsibleForm>
+
+      <CollapsibleForm
+        buttonLabel="Import Financial Snapshots from CSV"
+        title="CSV Import"
+        description="tickerでCompanyを照合し、全行の検証成功後にFinancial Snapshotを一括登録します。"
+      >
+        <FinancialSnapshotCsvImport />
       </CollapsibleForm>
 
       <section>

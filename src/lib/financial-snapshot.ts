@@ -1,3 +1,29 @@
+export const financialSnapshotDecimalFields = [
+  "revenue",
+  "operatingProfit",
+  "operatingMargin",
+  "roa",
+  "stockPrice",
+  "sharesOutstanding",
+  "eps",
+  "per",
+  "pbr",
+  "operatingCashFlow",
+  "investingCashFlow",
+  "freeCashFlow",
+  "financingCashFlow",
+  "dividendPerShare",
+  "payoutRatio",
+  "debtRatio",
+  "equityRatio",
+  "accountsReceivable",
+  "accountsReceivableSalesRatio",
+  "inventory",
+  "inventorySalesRatio",
+  "buybackAmount",
+  "buybackShares",
+] as const;
+
 export const financialSnapshotFieldGroups = [
   {
     title: "PL / 収益性",
