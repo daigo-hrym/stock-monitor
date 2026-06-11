@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type {
   CompanyCardBadge,
   CompanyCardData,
@@ -5,6 +6,9 @@ import type {
 
 type CompanyCardProps = {
   card: CompanyCardData;
+  variant?: "detail" | "gallery";
+  href?: string;
+  snapshotCount?: number;
 };
 
 const badgeStyles: Record<CompanyCardBadge["tone"], string> = {
@@ -20,7 +24,22 @@ const gapStyles: Record<CompanyCardData["gapStatus"], string> = {
   insufficient_data: "bg-slate-100 text-slate-500",
 };
 
-export function CompanyCard({ card }: CompanyCardProps) {
+export function CompanyCard({
+  card,
+  variant = "detail",
+  href,
+  snapshotCount,
+}: CompanyCardProps) {
+  if (variant === "gallery" && href) {
+    return (
+      <GalleryCompanyCard
+        card={card}
+        href={href}
+        snapshotCount={snapshotCount ?? 0}
+      />
+    );
+  }
+
   return (
     <section>
       <div>
@@ -136,6 +155,127 @@ export function CompanyCard({ card }: CompanyCardProps) {
         </div>
       </article>
     </section>
+  );
+}
+
+function GalleryCompanyCard({
+  card,
+  href,
+  snapshotCount,
+}: {
+  card: CompanyCardData;
+  href: string;
+  snapshotCount: number;
+}) {
+  const needsMoreSnapshots = snapshotCount < 2;
+
+  return (
+    <Link
+      href={href}
+      className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700"
+      aria-label={`${card.companyName}のCompany詳細へ`}
+    >
+      <article
+        className={`h-full overflow-hidden rounded-2xl border bg-white shadow-sm transition group-hover:-translate-y-0.5 group-hover:shadow-md ${
+          card.hasAlert ? "border-amber-300" : "border-slate-300"
+        }`}
+      >
+        <header className="border-b border-slate-200 bg-slate-950 px-5 py-4 text-white">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="font-mono text-xs tracking-[0.16em] text-cyan-300 uppercase">
+                {card.ticker} · {card.market}
+              </p>
+              <h3 className="mt-2 truncate text-xl font-semibold">
+                {card.companyName}
+              </h3>
+              <p className="mt-1 truncate text-sm text-slate-300">
+                {card.industry}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <span className="rounded-full border border-slate-600 bg-slate-900 px-2.5 py-1 font-mono text-[11px] text-slate-200">
+                {card.cardType}
+              </span>
+              <p className="mt-2 text-2xl font-semibold">Lv.{card.level}</p>
+            </div>
+          </div>
+        </header>
+
+        <div className="p-5">
+          {needsMoreSnapshots ? (
+            <p className="mb-5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              Analysis insufficient: FinancialSnapshot {snapshotCount}/2
+            </p>
+          ) : null}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <CardField label="Main Attribute" value={card.mainAttribute} />
+            <CardField
+              label="Sub Attributes"
+              value={
+                card.subAttributes.length > 0
+                  ? card.subAttributes.join(" / ")
+                  : "Not set"
+              }
+            />
+            <CardField label="Thesis Status" value={card.thesisStatus} />
+            <div>
+              <p className="font-mono text-xs text-slate-500">Gap Status</p>
+              <span
+                className={`mt-1 inline-flex rounded-full px-2.5 py-1 font-mono text-xs font-semibold ${gapStyles[card.gapStatus]}`}
+              >
+                {card.gapStatus}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <p className="font-mono text-xs text-slate-500">Financial Stats</p>
+            <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-3">
+              {card.stats.map((stat) => (
+                <div key={stat.key}>
+                  <div className="flex justify-between gap-2 text-xs">
+                    <span className="truncate text-slate-600">{stat.label}</span>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {stat.score}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={getStatBarClassName(stat.score)}
+                      style={{ width: `${stat.score}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <p className="font-mono text-xs text-slate-500">Badges</p>
+            {card.badges.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-600">No badges</p>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {card.badges.map((badge) => (
+                  <span
+                    key={badge.id}
+                    className={`rounded-full border px-2 py-1 text-[11px] font-medium ${badgeStyles[badge.tone]}`}
+                  >
+                    {badge.label}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <p className="mt-5 border-t border-slate-100 pt-4 text-right text-xs font-medium text-cyan-700">
+            Company詳細へ →
+          </p>
+        </div>
+      </article>
+    </Link>
   );
 }
 
