@@ -35,13 +35,20 @@ enum NotificationSource {
   MANUAL
 }
 
+enum GapHistoryStatus {
+  ON_TRACK
+  WATCH
+  WARNING
+  INSUFFICIENT_DATA
+}
+
 model Company {
-  id                  String               @id @default(cuid())
+  id                  String                @id @default(cuid())
   name                String
   ticker              String
   exchange            String
-  industry            String               @default("")
-  currency            String               @default("JPY")
+  industry            String                @default("")
+  currency            String                @default("JPY")
   description         String?
   researchThemes      ResearchTheme[]
   financialSnapshots  FinancialSnapshot[]
@@ -49,8 +56,10 @@ model Company {
   investmentTheses    InvestmentThesis[]
   observationLogs     ObservationLog[]
   notifications       Notification[]
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
+  scoreHistories      CompanyScoreHistory[]
+  gapStatusHistories  GapStatusHistory[]
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
 
   @@unique([ticker, exchange])
   @@index([name])
@@ -140,6 +149,7 @@ model InvestmentThesis {
   watchKpis             String
   observationLogs       ObservationLog[]
   notifications         Notification[]
+  gapStatusHistories    GapStatusHistory[]
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 
@@ -187,4 +197,40 @@ model Notification {
   @@index([severity, createdAt])
   @@index([companyId, createdAt])
   @@index([investmentThesisId])
+}
+
+model CompanyScoreHistory {
+  id                   String   @id @default(cuid())
+  companyId            String
+  company              Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  growth               Int
+  profitability        Int
+  cashPower            Int
+  safety               Int
+  shareholderReturn    Int
+  valuation            Int
+  quality              Int
+  momentum             Int
+  snapshotFiscalYear   Int?
+  snapshotFiscalPeriod String?
+  reasonSummary        String?
+  createdAt            DateTime @default(now())
+
+  @@index([companyId, createdAt])
+}
+
+model GapStatusHistory {
+  id                 String            @id @default(cuid())
+  companyId          String
+  company            Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  investmentThesisId String?
+  investmentThesis   InvestmentThesis? @relation(fields: [investmentThesisId], references: [id], onDelete: SetNull)
+  previousStatus     GapHistoryStatus?
+  currentStatus      GapHistoryStatus
+  summary            String
+  keyReasons         String
+  createdAt          DateTime          @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([investmentThesisId, createdAt])
 }

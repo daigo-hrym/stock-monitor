@@ -20,6 +20,8 @@ export async function getDashboardData() {
     recentCompanies,
     recentObservations,
     actionCompanies,
+    recentScoreHistories,
+    recentGapHistories,
   ] = await Promise.all([
     getNotificationOverview(),
     getWatchlistItems(),
@@ -76,6 +78,39 @@ export async function getDashboardData() {
         },
       },
       orderBy: [{ name: "asc" }, { ticker: "asc" }],
+    }),
+    prisma.companyScoreHistory.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: {
+        id: true,
+        createdAt: true,
+        reasonSummary: true,
+        company: {
+          select: {
+            id: true,
+            ticker: true,
+            name: true,
+          },
+        },
+      },
+    }),
+    prisma.gapStatusHistory.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: {
+        id: true,
+        createdAt: true,
+        currentStatus: true,
+        summary: true,
+        company: {
+          select: {
+            id: true,
+            ticker: true,
+            name: true,
+          },
+        },
+      },
     }),
   ]);
   const nextActions = actionCompanies
@@ -135,8 +170,66 @@ export async function getDashboardData() {
     ).length,
     recentCompanies,
     recentObservations,
+    recentAnalysisHistories: buildRecentAnalysisHistories(
+      recentScoreHistories,
+      recentGapHistories,
+    ),
     nextActions,
   };
+}
+
+function buildRecentAnalysisHistories(
+  scoreHistories: Array<{
+    id: string;
+    createdAt: Date;
+    reasonSummary: string | null;
+    company: {
+      id: string;
+      ticker: string;
+      name: string;
+    };
+  }>,
+  gapHistories: Array<{
+    id: string;
+    createdAt: Date;
+    currentStatus: string;
+    summary: string;
+    company: {
+      id: string;
+      ticker: string;
+      name: string;
+    };
+  }>,
+) {
+  const events = [
+    ...scoreHistories.map((history) => ({
+      id: `score-${history.id}`,
+      type: "Score" as const,
+      createdAt: history.createdAt,
+      summary: history.reasonSummary ?? "Company Card score recorded.",
+      company: history.company,
+      href: `/companies/${history.company.id}#score-history`,
+    })),
+    ...gapHistories.map((history) => ({
+      id: `gap-${history.id}`,
+      type: "Gap" as const,
+      createdAt: history.createdAt,
+      summary: `${history.currentStatus.toLowerCase().replaceAll("_", " ")}: ${history.summary}`,
+      company: history.company,
+      href: `/companies/${history.company.id}#gap-history`,
+    })),
+  ].sort(
+    (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+  );
+  const latestByCompany = new Map<string, (typeof events)[number]>();
+
+  for (const event of events) {
+    if (!latestByCompany.has(event.company.id)) {
+      latestByCompany.set(event.company.id, event);
+    }
+  }
+
+  return Array.from(latestByCompany.values()).slice(0, 5);
 }
 
 const actionPriority = {

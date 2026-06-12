@@ -5,6 +5,10 @@ import type { FinancialSnapshot } from "@/generated/prisma/client";
 import { DecisionType } from "@/generated/prisma/enums";
 import { CompanyCard } from "@/components/company-card";
 import { CompanyCardExplanations } from "@/components/company-card-explanations";
+import {
+  GapStatusHistorySection,
+  ScoreHistorySection,
+} from "@/components/company-history-sections";
 import { DictionaryHelpLink } from "@/components/dictionary-help-link";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
@@ -104,6 +108,14 @@ export default async function CompanyDetailPage({
             },
           },
           orderBy: [{ observedAt: "desc" }, { createdAt: "desc" }],
+        },
+        scoreHistories: {
+          orderBy: { createdAt: "desc" },
+          take: 10,
+        },
+        gapStatusHistories: {
+          orderBy: { createdAt: "desc" },
+          take: 10,
         },
       },
     }),
@@ -212,11 +224,13 @@ export default async function CompanyDetailPage({
       >
         <SectionLink href="#company-card" label="Company Card" />
         <SectionLink href="#card-explanations" label="Score & Badges" />
+        <SectionLink href="#score-history" label="Score History" />
         <SectionLink href="#financials" label="Financials" />
         <SectionLink href="#decision" label="Decision" />
         <SectionLink href="#thesis" label="Thesis" />
         <SectionLink href="#observation" label="Observation" />
         <SectionLink href="#gap-analysis" label="Gap Analysis" />
+        <SectionLink href="#gap-history" label="Gap History" />
         <Link
           href={`/financial-snapshots?companyId=${company.id}`}
           className="rounded-lg bg-slate-950 px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
@@ -237,6 +251,13 @@ export default async function CompanyDetailPage({
 
       <div id="card-explanations" className="scroll-mt-6">
         <CompanyCardExplanations card={companyCard} />
+      </div>
+
+      <div id="score-history" className="scroll-mt-6">
+        <ScoreHistorySection
+          companyId={company.id}
+          histories={company.scoreHistories}
+        />
       </div>
 
       <div id="mock-financial-analysis" className="scroll-mt-6">
@@ -360,6 +381,13 @@ export default async function CompanyDetailPage({
           results={gapAnalysisResults}
           actionLabel={actionState.nextAction.label}
           actionHref={actionState.nextAction.href}
+        />
+      </div>
+
+      <div id="gap-history" className="scroll-mt-6">
+        <GapStatusHistorySection
+          companyId={company.id}
+          histories={company.gapStatusHistories}
         />
       </div>
     </div>

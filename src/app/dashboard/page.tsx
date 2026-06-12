@@ -133,6 +133,64 @@ export default async function DashboardPage() {
         )}
       </section>
 
+      <section>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-950">
+              Recent Analysis History
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Companies with recently recorded Score or Gap Status history.
+            </p>
+          </div>
+          <span className="text-sm text-slate-500">
+            {data.recentAnalysisHistories.length} companies
+          </span>
+        </div>
+        {data.recentAnalysisHistories.length === 0 ? (
+          <div className="mt-4">
+            <EmptyState
+              title="No analysis history yet"
+              reason="Record a current score or gap status from a Company detail page to start tracking changes."
+              actionLabel="Review companies"
+              actionHref="/companies"
+              compact
+            />
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            {data.recentAnalysisHistories.map((history) => (
+              <Link
+                key={history.id}
+                href={history.href}
+                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-xs text-slate-500">
+                      {history.company.ticker} · {history.company.name}
+                    </p>
+                    <p className="mt-2 text-sm font-semibold text-slate-900">
+                      {history.type} History
+                    </p>
+                  </div>
+                  <time className="text-xs text-slate-500">
+                    {formatPeriodEndDate(history.createdAt)}
+                  </time>
+                </div>
+                <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">
+                  {history.summary}
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
+        <p className="mt-3 text-xs text-slate-500">
+          History is an observation record, not investment advice. Final
+          decisions remain with the user.
+        </p>
+      </section>
+
       <div className="grid gap-6 xl:grid-cols-2">
         <section>
           <div className="flex items-center justify-between gap-4">

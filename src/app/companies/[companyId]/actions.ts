@@ -4,6 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DecisionType } from "@/generated/prisma/enums";
 import { Prisma } from "@/generated/prisma/client";
+import {
+  recordCurrentCompanyScore as saveCurrentCompanyScore,
+  recordCurrentGapStatus as saveCurrentGapStatus,
+} from "@/lib/company-history";
 import { prisma } from "@/lib/prisma";
 
 const allowedDecisions = new Set<string>(Object.values(DecisionType));
@@ -230,4 +234,42 @@ export async function createObservationLog(
 
   revalidatePath(`/companies/${companyId}`);
   redirectWithMessage(companyId, "success", "経過観察ログを登録しました。");
+}
+
+export async function recordCurrentCompanyScore(companyId: string) {
+  let message: string;
+
+  try {
+    const result = await saveCurrentCompanyScore(companyId);
+    message = result.message;
+  } catch {
+    redirectWithMessage(
+      companyId,
+      "error",
+      "The current Company Card score could not be recorded.",
+    );
+  }
+
+  revalidatePath(`/companies/${companyId}`);
+  revalidatePath("/dashboard");
+  redirectWithMessage(companyId, "success", message);
+}
+
+export async function recordCurrentGapStatus(companyId: string) {
+  let message: string;
+
+  try {
+    const result = await saveCurrentGapStatus(companyId);
+    message = result.message;
+  } catch {
+    redirectWithMessage(
+      companyId,
+      "error",
+      "The current gap status could not be recorded.",
+    );
+  }
+
+  revalidatePath(`/companies/${companyId}`);
+  revalidatePath("/dashboard");
+  redirectWithMessage(companyId, "success", message);
 }
