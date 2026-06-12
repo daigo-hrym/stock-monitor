@@ -2,11 +2,11 @@
 
 株式リサーチ、投資仮説管理、経過観察、当初仮説とのギャップ分析を行う、個人用のLocal-first investment thesis OSです。
 
-## MVP 1.3
+## MVP 1.4
 
-MVP 1.3のテーマは **Persistent monitoring history** です。
+MVP 1.4のテーマは **AI-assisted research memo drafting** です。
 
-MVP 1.2までの企業分析・学習機能に、通知、Company Card Score、Gap Statusの履歴保存を追加しています。最新状態だけでなく、いつどのような確認事項や状態変化が記録されたかをローカルDBで振り返れます。
+MVP 1.3までに蓄積したCompany、Financial Snapshot、Investment Thesis、Observation、Notifications、Score History、Gap Status Historyをもとに、OpenAI APIで分析メモの下書きを生成できます。AIは投資判断を代替せず、ユーザーが確認・編集するためのResearch Memo Draftを作成します。
 
 - ローカル実行を前提としたNext.js Webアプリ
 - SQLiteによるデータ保存
@@ -17,7 +17,9 @@ MVP 1.2までの企業分析・学習機能に、通知、Company Card Score、G
 - Score / Badgeの算出根拠と学習用Dictionary
 - Notificationsの永続化、未読管理、発生履歴
 - Company Card ScoreとGap Statusの手動履歴記録
-- 外部財務API、OpenAI API、クラウドサービスは未接続
+- OpenAI APIによるResearch Memo Draft生成
+- Manual Research MemoとResearch Memo History
+- 外部財務API、クラウドサービスは未接続
 
 ## 設計思想
 
@@ -37,6 +39,7 @@ MVP 1.2までの企業分析・学習機能に、通知、Company Card Score、G
 - SQLite
 - Server Actions
 - Mock / ルールベース分析
+- OpenAI JavaScript SDK / Responses API
 
 ## 実装済み機能
 
@@ -89,9 +92,37 @@ MVP 1.2までの企業分析・学習機能に、通知、Company Card Score、G
 - Gap Statusの状態遷移表示
 - DashboardのRecent Analysis History
 
-Company削除は、Financial Snapshot、Investment Decision、Investment Thesis、Observation Logなどの関連データがある場合は実行できません。関連データを意図せず失わないため、cascade deleteは使用していません。
+### MVP 1.4
 
-## MVP 1.3の使い方
+- OpenAI JavaScript SDK / Responses API
+- ResearchMemoモデル
+- AI Research Memo Draft生成
+- Manual Research Memo登録
+- Company詳細のResearch Memo History
+- APIキー未設定時の安全なエラー表示
+- モデル名不正・利用不可、認証失敗、その他APIエラーの区別
+- 投資助言や売買断定を避けるプロンプト制約
+- プロンプトに渡したデータ件数の要約保存
+
+Company削除は、Financial Snapshot、Investment Decision、Investment Thesis、Observation Log、Research Memoなどの関連データがある場合は実行できません。関連データを意図せず失わないため、画面上からのCompany削除ではcascade deleteを使用していません。
+
+## MVP 1.4の使い方
+
+### AI Research Memo Draft
+
+1. Company詳細ページを開く
+2. `Research Memos` セクションへ移動する
+3. `Generate AI Research Memo Draft` を押す
+4. Companyに紐づく財務・仮説・観察・通知・履歴データをもとに日本語の下書きが生成される
+5. 生成結果がResearch Memo Historyの最新メモとして保存される
+
+生成される下書きには、企業概要、財務トレンド、強み、懸念点、Thesisとの整合性、Gap Status、次に確認すべきこと、Buy / Monitor / Passの判断材料が含まれます。
+
+AI Draftは入力済みデータのみを参照し、不足情報は推測で補完しないよう制約しています。Buy / Sellを断定せず、「判断材料」「確認観点」「仮説」として整理します。
+
+### Manual Research Memo
+
+OpenAI APIを設定していない場合でも、Company詳細の `Add Manual Research Memo` からtitleとcontentを入力して保存できます。AI DraftとManual Memoは同じResearch Memo Historyに新しい順で表示され、source typeと利用モデルを区別できます。
 
 ### Notifications
 
@@ -160,6 +191,34 @@ Score Difference ExplanationからDictionaryへ移動し、比較に使われた
 
 左ナビの `Gallery` から全Company Cardを検索・絞り込みできます。画面上部のDictionaryリンクから、Galleryに表示されるScoreやBadgeの意味を確認できます。
 
+## OpenAI API設定
+
+### 環境変数
+
+OpenAI APIを利用する場合は、プロジェクト直下の `.env.local` に設定します。
+
+```env
+OPENAI_API_KEY="your-api-key"
+OPENAI_MODEL=""
+```
+
+- `OPENAI_API_KEY`: OpenAI Developer Platformで発行したAPIキー
+- `OPENAI_MODEL`: 使用するAPIモデル名。空欄または未設定の場合はコード側デフォルトの `gpt-5.5` を使用する
+- 利用可能なモデルはAPIプロジェクトの権限によって異なる
+- `.env.local`、`.env`、APIキーはGit管理しない
+
+### APIキー設定手順
+
+1. OpenAI Developer PlatformでAPIプロジェクトを用意し、APIキーを発行する
+2. `.env.local` に `OPENAI_API_KEY` を設定する
+3. 必要な場合のみ `OPENAI_MODEL` に利用可能なモデル名を設定する
+4. `npm run dev` を停止して再起動する
+5. Company詳細からAI Research Memo Draftを生成する
+
+実API利用にはAPI課金設定、利用枠、対象モデルへのプロジェクト権限が必要です。ChatGPTの契約とは別にOpenAI APIの利用設定を確認してください。
+
+APIキー未設定、認証失敗、モデル名不正・利用不可、その他APIエラーは異なる安全なメッセージで表示します。APIキー、SDKの生エラー、APIレスポンス本文、request IDなどの機密情報は画面やアプリログへ出力しない設計です。
+
 ## ローカル起動
 
 ### 前提
@@ -175,10 +234,12 @@ Score Difference ExplanationからDictionaryへ移動し、比較に使われた
 npm install
 ```
 
-2. `.env.example`を参考に、プロジェクト直下へ`.env`を作成します。
+2. `.env.example`を参考に、プロジェクト直下へ`.env.local`を作成します。OpenAI APIを使わない場合は`OPENAI_API_KEY`を空欄にできます。
 
 ```env
 DATABASE_URL="file:./dev.db"
+OPENAI_API_KEY=""
+OPENAI_MODEL=""
 ```
 
 3. migrationを適用してSQLite DBを作成します。
@@ -228,8 +289,10 @@ Company名、Financial Snapshot、株価、投資判断、投資仮説、Observa
 13. WatchlistとNotificationsで監視対象を横断確認する
 14. Notificationsで通知候補を保存し、既読状態を管理する
 15. Dashboardで最近のScore / Gap Status履歴を確認する
-16. GalleryでCompany Cardを検索・絞り込みする
-17. Comparisonで複数Companyの財務・Score・Badge差分を確認する
+16. Company詳細でAI Research Memo Draftを生成、またはManual Research Memoを登録する
+17. Research Memo Historyで過去のメモを確認する
+18. GalleryでCompany Cardを検索・絞り込みする
+19. Comparisonで複数Companyの財務・Score・Badge差分を確認する
 
 Financial Snapshotの金額項目は、ユーザーが入力した単位に依存します。同一企業・比較期間では同じ単位を使用してください。
 
@@ -305,21 +368,30 @@ git diff --check
 
 ## 未実装
 
-- OpenAI API analysis
 - External financial data API
 - Scheduled analysis
+- Automated review workflow
 - Automatic notification generation
 - Automatic score / gap history recording
 - Authentication
 - Cloud deployment
+- Cloud database / multi-device support
 - External IR data integration
+
+## 既知の確認事項
+
+- 実API疎通テストは、開発時に `OPENAI_API_KEY` が未設定だったため未実施
+- API利用時は課金設定、プロジェクト権限、モデル利用可否を別途確認する必要がある
+- OpenAI SDK導入時の `npm install` でmoderate vulnerabilitiesが5件報告されており、後続で影響範囲を確認した上で `npm audit` 対応を検討する
+- 破壊的更新を避けるため、`npm audit fix --force` は実行していない
 
 ## Roadmap
 
-- **MVP 1.4**: OpenAI API analysis
-- **MVP 1.5**: scheduled local analysis
-- **MVP 2.0**: external financial data / IR integration
+- **MVP 1.5**: local scheduled analysis / automated review workflow
+- **MVP 2.0**: external financial data integration
+- **MVP 2.1**: cloud DB / multi-device support
+- **MVP 2.2**: authentication and deployment
 
 ## Disclaimer
 
-本アプリの分析、Score、Badge、通知、比較結果、Dictionary、サンプルデータは投資助言ではありません。これらは分析状況の可視化、学習、確認観点の整理を目的としています。最終的な投資判断とその責任は人間にあります。
+本アプリの分析、AI Research Memo Draft、Score、Badge、通知、比較結果、Dictionary、サンプルデータは投資助言ではありません。AI出力はBuy / Sellを断定するものではなく、分析状況の可視化、学習、確認観点、仮説、判断材料の整理を目的としたメモ下書きです。生成内容を原資料と照合し、最終的な投資判断とその責任はユーザー自身が負います。
