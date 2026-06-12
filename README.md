@@ -2,11 +2,11 @@
 
 株式リサーチ、投資仮説管理、経過観察、当初仮説とのギャップ分析を行う、個人用のLocal-first investment thesis OSです。
 
-## MVP 1.2
+## MVP 1.3
 
-MVP 1.2のテーマは **Company Card analysis and learning experience** です。
+MVP 1.3のテーマは **Persistent monitoring history** です。
 
-MVP 1.1までの入力・比較機能に、Company CardのScoreやBadgeを理解するための説明、Dictionary、企業間のスコア差分説明、各画面を横断する学習導線を追加しています。
+MVP 1.2までの企業分析・学習機能に、通知、Company Card Score、Gap Statusの履歴保存を追加しています。最新状態だけでなく、いつどのような確認事項や状態変化が記録されたかをローカルDBで振り返れます。
 
 - ローカル実行を前提としたNext.js Webアプリ
 - SQLiteによるデータ保存
@@ -15,6 +15,8 @@ MVP 1.1までの入力・比較機能に、Company CardのScoreやBadgeを理解
 - Company Comparisonによる候補企業の横比較
 - Company Cardによる企業特性と分析進捗の可視化
 - Score / Badgeの算出根拠と学習用Dictionary
+- Notificationsの永続化、未読管理、発生履歴
+- Company Card ScoreとGap Statusの手動履歴記録
 - 外部財務API、OpenAI API、クラウドサービスは未接続
 
 ## 設計思想
@@ -75,9 +77,45 @@ MVP 1.1までの入力・比較機能に、Company CardのScoreやBadgeを理解
 - Company Comparison Score Difference Explanation
 - Company Card / Gallery / Comparison / Dictionary間の学習導線
 
+### MVP 1.3
+
+- Notification persistence
+- Notification generation history
+- Notification read / unread management
+- Top barとDashboardの未読通知集計
+- Company Card Score History
+- Gap Status History
+- Scoreの前回記録との差分表示
+- Gap Statusの状態遷移表示
+- DashboardのRecent Analysis History
+
 Company削除は、Financial Snapshot、Investment Decision、Investment Thesis、Observation Logなどの関連データがある場合は実行できません。関連データを意図せず失わないため、cascade deleteは使用していません。
 
-## MVP 1.2の使い方
+## MVP 1.3の使い方
+
+### Notifications
+
+Notificationsページの `Generate notifications` を実行すると、現在のBUY / MONITOR銘柄について、Gap Analysis、設定不足、Observationの鮮度から通知候補を生成してSQLiteへ保存します。
+
+- 同じCompany、type、severity、titleの通知は重複保存しない
+- `Mark as read` で個別に既読化する
+- `Mark all as read` で未読通知を一括既読化する
+- Top barのベルとDashboardにはDB上の未読件数を表示する
+- 通知生成は手動実行であり、定期実行はまだ行わない
+
+### Score / Gap Status History
+
+Company詳細から現在の分析状態を手動で記録できます。
+
+- `Record current score`: 8種類のCompany Card Score、対象決算期、理由要約を保存する
+- `Record current gap status`: 現在と前回のGap Status、要約、主要理由を保存する
+- 同一Companyで同じ日に同じScoreが記録済みの場合は重複保存しない
+- 同一Company、Thesis、日、status、summaryのGap Statusは重複保存しない
+- Score Historyでは前回記録との差分を確認できる
+- Gap Status Historyではstatusの変化を確認できる
+- Dashboardの `Recent Analysis History` から最近記録されたCompanyへ移動できる
+
+履歴は自動売買や投資判断の記録ではなく、分析状態と確認観点を振り返るための観察記録です。
 
 ### Company詳細
 
@@ -186,9 +224,12 @@ Company名、Financial Snapshot、株価、投資判断、投資仮説、Observa
 9. BUYまたはMONITORの場合はInvestment Thesisを登録する
 10. Observation Logへ現在状況と所見を記録する
 11. Mock Gap Analysis、Staleness、Next Actionを確認する
-12. WatchlistとNotificationsで監視対象を横断確認する
-13. GalleryでCompany Cardを検索・絞り込みする
-14. Comparisonで複数Companyの財務・Score・Badge差分を確認する
+12. Company詳細で現在のScoreとGap Statusを履歴として記録する
+13. WatchlistとNotificationsで監視対象を横断確認する
+14. Notificationsで通知候補を保存し、既読状態を管理する
+15. Dashboardで最近のScore / Gap Status履歴を確認する
+16. GalleryでCompany Cardを検索・絞り込みする
+17. Comparisonで複数Companyの財務・Score・Badge差分を確認する
 
 Financial Snapshotの金額項目は、ユーザーが入力した単位に依存します。同一企業・比較期間では同じ単位を使用してください。
 
@@ -266,16 +307,15 @@ git diff --check
 
 - OpenAI API analysis
 - External financial data API
-- Notification persistence
-- Score history
 - Scheduled analysis
+- Automatic notification generation
+- Automatic score / gap history recording
 - Authentication
 - Cloud deployment
 - External IR data integration
 
 ## Roadmap
 
-- **MVP 1.3**: notification persistence / score history
 - **MVP 1.4**: OpenAI API analysis
 - **MVP 1.5**: scheduled local analysis
 - **MVP 2.0**: external financial data / IR integration
