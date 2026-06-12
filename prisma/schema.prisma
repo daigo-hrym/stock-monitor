@@ -42,6 +42,11 @@ enum GapHistoryStatus {
   INSUFFICIENT_DATA
 }
 
+enum ResearchMemoSourceType {
+  AI_DRAFT
+  MANUAL
+}
+
 model Company {
   id                  String                @id @default(cuid())
   name                String
@@ -58,6 +63,7 @@ model Company {
   notifications       Notification[]
   scoreHistories      CompanyScoreHistory[]
   gapStatusHistories  GapStatusHistory[]
+  researchMemos       ResearchMemo[]
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
 
@@ -233,4 +239,19 @@ model GapStatusHistory {
 
   @@index([companyId, createdAt])
   @@index([investmentThesisId, createdAt])
+}
+
+model ResearchMemo {
+  id            String                 @id @default(cuid())
+  companyId     String
+  company       Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title         String
+  content       String
+  sourceType    ResearchMemoSourceType
+  model         String?
+  promptSummary String?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@index([companyId, createdAt])
 }

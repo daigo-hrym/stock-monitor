@@ -8,6 +8,17 @@ import {
   recordCurrentCompanyScore as saveCurrentCompanyScore,
   recordCurrentGapStatus as saveCurrentGapStatus,
 } from "@/lib/company-history";
+import {
+  createManualResearchMemo as saveManualResearchMemo,
+  generateAIResearchMemo,
+  ResearchMemoGenerationError,
+} from "@/lib/research-memo";
+import {
+  OpenAIAuthenticationError,
+  OpenAIConfigurationError,
+  OpenAIModelUnavailableError,
+  OpenAIRequestError,
+} from "@/lib/openai";
 import { prisma } from "@/lib/prisma";
 
 const allowedDecisions = new Set<string>(Object.values(DecisionType));
@@ -272,4 +283,77 @@ export async function recordCurrentGapStatus(companyId: string) {
   revalidatePath(`/companies/${companyId}`);
   revalidatePath("/dashboard");
   redirectWithMessage(companyId, "success", message);
+}
+
+export async function generateResearchMemoDraft(companyId: string) {
+  let message: string;
+
+  try {
+    await generateAIResearchMemo(companyId);
+    message = "AI Research Memo Draftを生成して保存しました。";
+  } catch (error) {
+    if (
+      error instanceof OpenAIConfigurationError ||
+      error instanceof OpenAIModelUnavailableError ||
+      error instanceof OpenAIAuthenticationError ||
+      error instanceof OpenAIRequestError ||
+      error instanceof ResearchMemoGenerationError
+    ) {
+      redirectWithMessage(companyId, "error", error.message);
+    }
+
+    redirectWithMessage(
+      companyId,
+      "error",
+      "AI Research Memo Draftを生成できませんでした。",
+    );
+  }
+
+  revalidatePath(`/companies/${companyId}`);
+  redirectWithMessage(companyId, "success", message);
+}
+
+export async function createManualResearchMemo(
+  companyId: string,
+  formData: FormData,
+) {
+  const title = getText(formData, "title");
+  const content = getText(formData, "content");
+
+  if (!title || !content) {
+    redirectWithMessage(
+      companyId,
+      "error",
+      "Manual Research Memoのtitleとcontentを入力してください。",
+    );
+  }
+
+  if (title.length > 160 || content.length > 30_000) {
+    redirectWithMessage(
+      companyId,
+      "error",
+      "Manual Research Memoの入力値が長すぎます。",
+    );
+  }
+
+  try {
+    await saveManualResearchMemo(companyId, title, content);
+  } catch (error) {
+    if (error instanceof ResearchMemoGenerationError) {
+      redirectWithMessage(companyId, "error", error.message);
+    }
+
+    redirectWithMessage(
+      companyId,
+      "error",
+      "Manual Research Memoを保存できませんでした。",
+    );
+  }
+
+  revalidatePath(`/companies/${companyId}`);
+  redirectWithMessage(
+    companyId,
+    "success",
+    "Manual Research Memoを保存しました。",
+  );
 }

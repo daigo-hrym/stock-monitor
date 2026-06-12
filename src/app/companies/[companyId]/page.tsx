@@ -18,6 +18,7 @@ import { MockGapAnalysis } from "@/components/mock-gap-analysis";
 import { MockFinancialAnalysis } from "@/components/mock-financial-analysis";
 import { NextActionSummary } from "@/components/next-action-summary";
 import { ObservationLogSection } from "@/components/observation-log-section";
+import { ResearchMemoSection } from "@/components/research-memo-section";
 import { buildCompanyCard } from "@/domain/company-card";
 import { analyzeFinancialSnapshots } from "@/domain/financial-analysis";
 import { buildCompanyNextAction } from "@/domain/next-action";
@@ -28,6 +29,7 @@ import {
   formatPeriodEndDate,
 } from "@/lib/financial-snapshot";
 import { prisma } from "@/lib/prisma";
+import { isOpenAIConfigured } from "@/lib/openai";
 
 type CompanyDetailPageProps = {
   params: Promise<{
@@ -116,6 +118,9 @@ export default async function CompanyDetailPage({
         gapStatusHistories: {
           orderBy: { createdAt: "desc" },
           take: 10,
+        },
+        researchMemos: {
+          orderBy: { createdAt: "desc" },
         },
       },
     }),
@@ -231,6 +236,7 @@ export default async function CompanyDetailPage({
         <SectionLink href="#observation" label="Observation" />
         <SectionLink href="#gap-analysis" label="Gap Analysis" />
         <SectionLink href="#gap-history" label="Gap History" />
+        <SectionLink href="#research-memos" label="Research Memos" />
         <Link
           href={`/financial-snapshots?companyId=${company.id}`}
           className="rounded-lg bg-slate-950 px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
@@ -388,6 +394,14 @@ export default async function CompanyDetailPage({
         <GapStatusHistorySection
           companyId={company.id}
           histories={company.gapStatusHistories}
+        />
+      </div>
+
+      <div id="research-memos" className="scroll-mt-6">
+        <ResearchMemoSection
+          companyId={company.id}
+          memos={company.researchMemos}
+          isAIConfigured={isOpenAIConfigured()}
         />
       </div>
     </div>

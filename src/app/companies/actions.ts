@@ -127,6 +127,7 @@ export async function deleteCompany(companyId: string) {
           investmentDecisions: true,
           investmentTheses: true,
           observationLogs: true,
+          researchMemos: true,
         },
       },
     },
@@ -140,12 +141,13 @@ export async function deleteCompany(companyId: string) {
     company._count.financialSnapshots +
     company._count.investmentDecisions +
     company._count.investmentTheses +
-    company._count.observationLogs;
+    company._count.observationLogs +
+    company._count.researchMemos;
 
   if (relatedCount > 0) {
     redirectWithMessage(
       "error",
-      "関連データがあるため削除できません。先にFinancial Snapshot、Investment Decision、Investment Thesis、Observation Logを削除してください。",
+      "関連データがあるため削除できません。先にFinancial Snapshot、Investment Decision、Investment Thesis、Observation Log、Research Memoを削除してください。",
     );
   }
 
