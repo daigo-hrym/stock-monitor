@@ -19,6 +19,7 @@ export function NotificationBell({ counts }: NotificationBellProps) {
     (sum, severity) => sum + counts[severity],
     0,
   );
+  const urgent = counts.high + counts.medium;
 
   return (
     <div className="flex items-center gap-3">
@@ -28,15 +29,19 @@ export function NotificationBell({ counts }: NotificationBellProps) {
             key={severity}
             className="font-mono text-[11px] text-slate-500"
           >
-            {severity} {counts[severity]}
+            {severity} unread {counts[severity]}
           </span>
         ))}
       </div>
       <Link
         href="/notifications"
-        aria-label={`Notifications: ${total}件`}
-        title={`high ${counts.high} / medium ${counts.medium} / low ${counts.low} / info ${counts.info}`}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+        aria-label={`Unread notifications: ${total}件`}
+        title={`Unread high ${counts.high} / medium ${counts.medium} / low ${counts.low} / info ${counts.info}`}
+        className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full border transition ${
+          urgent > 0
+            ? "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"
+            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+        }`}
       >
         <svg
           aria-hidden="true"

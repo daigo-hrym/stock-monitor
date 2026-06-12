@@ -1,102 +1,83 @@
 import "server-only";
 
-import {
-  generateDynamicNotifications,
-  type NotificationSeverity,
-} from "@/domain/dynamic-notifications";
 import { buildCompanyNextAction } from "@/domain/next-action";
 import {
   analyzeThesisGap,
   summarizeThesisGapStatus,
 } from "@/domain/thesis-gap-analysis";
+import { getUnreadNotificationOverview } from "@/lib/persisted-notifications";
 import { prisma } from "@/lib/prisma";
 import { getWatchlistItems } from "@/lib/watchlist-data";
 
-const severities: NotificationSeverity[] = [
-  "high",
-  "medium",
-  "low",
-  "info",
-];
-
 export async function getNotificationOverview() {
-  const watchlistItems = await getWatchlistItems();
-  const notifications = generateDynamicNotifications(watchlistItems);
-  const counts = Object.fromEntries(
-    severities.map((severity) => [
-      severity,
-      notifications.filter(
-        (notification) => notification.severity === severity,
-      ).length,
-    ]),
-  ) as Record<NotificationSeverity, number>;
-
-  return { watchlistItems, notifications, counts };
+  return getUnreadNotificationOverview();
 }
 
 export async function getDashboardData() {
   const [
-    { watchlistItems, notifications, counts },
+    notificationOverview,
+    watchlistItems,
     recentCompanies,
     recentObservations,
     actionCompanies,
   ] = await Promise.all([
-      getNotificationOverview(),
-      prisma.company.findMany({
-        orderBy: [{ createdAt: "desc" }],
-        take: 5,
-        select: {
-          id: true,
-          ticker: true,
-          name: true,
-          exchange: true,
-          industry: true,
-          createdAt: true,
-        },
-      }),
-      prisma.observationLog.findMany({
-        orderBy: [{ observedAt: "desc" }, { createdAt: "desc" }],
-        take: 5,
-        select: {
-          id: true,
-          observedAt: true,
-          summary: true,
-          company: {
-            select: {
-              id: true,
-              ticker: true,
-              name: true,
-            },
+    getNotificationOverview(),
+    getWatchlistItems(),
+    prisma.company.findMany({
+      orderBy: [{ createdAt: "desc" }],
+      take: 5,
+      select: {
+        id: true,
+        ticker: true,
+        name: true,
+        exchange: true,
+        industry: true,
+        createdAt: true,
+      },
+    }),
+    prisma.observationLog.findMany({
+      orderBy: [{ observedAt: "desc" }, { createdAt: "desc" }],
+      take: 5,
+      select: {
+        id: true,
+        observedAt: true,
+        summary: true,
+        company: {
+          select: {
+            id: true,
+            ticker: true,
+            name: true,
           },
         },
-      }),
-      prisma.company.findMany({
-        include: {
-          financialSnapshots: {
-            orderBy: [{ periodEndDate: "desc" }],
-            take: 2,
-          },
-          investmentDecisions: {
-            include: {
-              investmentThesis: {
-                include: {
-                  observationLogs: {
-                    orderBy: [
-                      { observedAt: "desc" },
-                      { createdAt: "desc" },
-                    ],
-                    take: 1,
+      },
+    }),
+    prisma.company.findMany({
+      include: {
+        financialSnapshots: {
+          orderBy: [{ periodEndDate: "desc" }],
+          take: 2,
+        },
+        investmentDecisions: {
+          include: {
+            investmentThesis: {
+              include: {
+                observationLogs: {
+                  orderBy: [
+                    { observedAt: "desc" },
+                    { createdAt: "desc" },
+                  ],
+                  take: 1,
                   },
-                },
               },
             },
-            orderBy: [{ decisionDate: "desc" }, { createdAt: "desc" }],
-            take: 1,
           },
+          orderBy: [{ decisionDate: "desc" }, { createdAt: "desc" }],
+          take: 1,
         },
-        orderBy: [{ name: "asc" }, { ticker: "asc" }],
-      }),
-    ]);
+      },
+      orderBy: [{ name: "asc" }, { ticker: "asc" }],
+    }),
+  ]);
   const nextActions = actionCompanies
     .map((company) => {
       const latestDecision = company.investmentDecisions[0] ?? null;
@@ -141,8 +122,9 @@ export async function getDashboardData() {
 
   return {
     watchlistItems,
-    notifications,
-    counts,
+    counts: notificationOverview.counts,
+    totalUnread: notificationOverview.totalUnread,
+    urgentUnread: notificationOverview.urgentUnread,
     thesisMissingCount: watchlistItems.filter((item) => !item.latestThesis)
       .length,
     observationMissingCount: watchlistItems.filter(

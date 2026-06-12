@@ -22,15 +22,21 @@ export default async function DashboardPage() {
       href: "/watchlist",
     },
     {
-      label: "High notifications",
-      value: data.counts.high,
-      note: "優先確認",
+      label: "Unread notifications",
+      value: data.totalUnread,
+      note: "保存済み通知の未読件数",
       href: "/notifications",
     },
     {
-      label: "Medium notifications",
+      label: "High unread",
+      value: data.counts.high,
+      note: "優先確認が必要",
+      href: "/notifications",
+    },
+    {
+      label: "Medium unread",
       value: data.counts.medium,
-      note: "継続確認",
+      note: "継続確認が必要",
       href: "/notifications",
     },
     {
