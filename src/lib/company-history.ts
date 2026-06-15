@@ -29,6 +29,82 @@ export type HistoryRecordResult = {
 export async function recordCurrentCompanyScore(
   companyId: string,
 ): Promise<HistoryRecordResult> {
+  const plan = await planCurrentCompanyScore(companyId);
+
+  if (!plan.willCreate) {
+    return {
+      created: false,
+      message: "The same score has already been recorded today.",
+    };
+  }
+
+  await prisma.companyScoreHistory.create({
+    data: plan.data,
+  });
+
+  return {
+    created: true,
+    message: "Current Company Card score was recorded.",
+  };
+}
+
+export async function previewCurrentCompanyScore(companyId: string) {
+  const plan = await planCurrentCompanyScore(companyId);
+
+  return {
+    willCreate: plan.willCreate,
+    reason: plan.willCreate
+      ? "Current Company Card score will be recorded."
+      : "The same score has already been recorded today.",
+  };
+}
+
+export async function recordCurrentGapStatus(
+  companyId: string,
+): Promise<HistoryRecordResult> {
+  const plan = await planCurrentGapStatus(companyId);
+
+  if (!plan.willCreate) {
+    return {
+      created: false,
+      message: "The same gap status has already been recorded today.",
+    };
+  }
+
+  await prisma.gapStatusHistory.create({
+    data: plan.data,
+  });
+
+  return {
+    created: true,
+    message: "Current gap status was recorded.",
+  };
+}
+
+export async function previewCurrentGapStatus(companyId: string) {
+  const plan = await planCurrentGapStatus(companyId);
+
+  return {
+    willCreate: plan.willCreate,
+    currentStatus: plan.data.currentStatus,
+    reason: plan.willCreate
+      ? `Current gap status (${formatGapStatus(plan.data.currentStatus)}) will be recorded.`
+      : "The same gap status has already been recorded today.",
+  };
+}
+
+type ScoreValues = {
+  growth: number;
+  profitability: number;
+  cashPower: number;
+  safety: number;
+  shareholderReturn: number;
+  valuation: number;
+  quality: number;
+  momentum: number;
+};
+
+async function planCurrentCompanyScore(companyId: string) {
   const current = await getCurrentCompanyAnalysis(companyId);
   const scores = Object.fromEntries(
     current.companyCard.stats.map((stat) => [stat.key, stat.score]),
@@ -45,16 +121,10 @@ export async function recordCurrentCompanyScore(
     },
     select: { id: true },
   });
-
-  if (duplicate) {
-    return {
-      created: false,
-      message: "The same score has already been recorded today.",
-    };
-  }
-
   const latestSnapshot = current.company.financialSnapshots.at(-1) ?? null;
-  await prisma.companyScoreHistory.create({
+
+  return {
+    willCreate: !duplicate,
     data: {
       companyId,
       ...scores,
@@ -62,17 +132,10 @@ export async function recordCurrentCompanyScore(
       snapshotFiscalPeriod: latestSnapshot?.fiscalPeriod ?? null,
       reasonSummary: buildScoreReasonSummary(current.companyCard.stats),
     },
-  });
-
-  return {
-    created: true,
-    message: "Current Company Card score was recorded.",
   };
 }
 
-export async function recordCurrentGapStatus(
-  companyId: string,
-): Promise<HistoryRecordResult> {
+async function planCurrentGapStatus(companyId: string) {
   const current = await getCurrentCompanyAnalysis(companyId);
   const currentStatus =
     gapStatusToDatabase[summarizeThesisGapStatus(current.gapAnalysis)];
@@ -80,34 +143,29 @@ export async function recordCurrentGapStatus(
   const keyReasons = buildGapKeyReasons(current.gapAnalysis);
   const investmentThesisId = current.latestThesis?.id ?? null;
   const day = getLocalDayRange(new Date());
-  const duplicate = await prisma.gapStatusHistory.findFirst({
-    where: {
-      companyId,
-      investmentThesisId,
-      currentStatus,
-      summary,
-      createdAt: {
-        gte: day.start,
-        lt: day.end,
+  const [duplicate, previous] = await Promise.all([
+    prisma.gapStatusHistory.findFirst({
+      where: {
+        companyId,
+        investmentThesisId,
+        currentStatus,
+        summary,
+        createdAt: {
+          gte: day.start,
+          lt: day.end,
+        },
       },
-    },
-    select: { id: true },
-  });
+      select: { id: true },
+    }),
+    prisma.gapStatusHistory.findFirst({
+      where: { companyId },
+      orderBy: { createdAt: "desc" },
+      select: { currentStatus: true },
+    }),
+  ]);
 
-  if (duplicate) {
-    return {
-      created: false,
-      message: "The same gap status has already been recorded today.",
-    };
-  }
-
-  const previous = await prisma.gapStatusHistory.findFirst({
-    where: { companyId },
-    orderBy: { createdAt: "desc" },
-    select: { currentStatus: true },
-  });
-
-  await prisma.gapStatusHistory.create({
+  return {
+    willCreate: !duplicate,
     data: {
       companyId,
       investmentThesisId,
@@ -116,24 +174,8 @@ export async function recordCurrentGapStatus(
       summary,
       keyReasons,
     },
-  });
-
-  return {
-    created: true,
-    message: "Current gap status was recorded.",
   };
 }
-
-type ScoreValues = {
-  growth: number;
-  profitability: number;
-  cashPower: number;
-  safety: number;
-  shareholderReturn: number;
-  valuation: number;
-  quality: number;
-  momentum: number;
-};
 
 async function getCurrentCompanyAnalysis(companyId: string) {
   const company = await prisma.company.findUnique({

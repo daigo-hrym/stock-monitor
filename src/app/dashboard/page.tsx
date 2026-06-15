@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DailyReviewControls } from "@/components/daily-review-controls";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { NextActionSummary } from "@/components/next-action-summary";
 import { PageHeader } from "@/components/page-header";
-import { executeDailyReview } from "@/app/dashboard/actions";
 import type { ReviewRunStatus } from "@/generated/prisma/enums";
 import { formatPeriodEndDate } from "@/lib/financial-snapshot";
 import { getDashboardData } from "@/lib/dashboard-data";
@@ -83,35 +83,7 @@ export default async function DashboardPage({
 
       <FormMessage error={message.error} success={message.success} />
 
-      <section className="rounded-xl border border-cyan-200 bg-cyan-50/50 p-6 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold tracking-[0.16em] text-cyan-700 uppercase">
-              Local review workflow
-            </p>
-            <h2 className="mt-2 text-xl font-semibold text-slate-950">
-              Run Daily Review
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-700">
-              BUY / MONITORのWatchlist企業について、新しい通知候補を保存し、
-              現在のCompany Card ScoreとGap Statusを履歴へ記録します。
-              OpenAI APIは呼び出しません。
-            </p>
-          </div>
-          <form action={executeDailyReview}>
-            <button
-              type="submit"
-              className="rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
-            >
-              Run Daily Review
-            </button>
-          </form>
-        </div>
-        <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950">
-          Daily Reviewが生成する通知や履歴は確認観点の整理であり、投資助言ではありません。
-          最終判断はユーザーが行います。
-        </p>
-      </section>
+      <DailyReviewControls />
 
       <section>
         <div className="flex items-center justify-between gap-4">

@@ -6,6 +6,7 @@ import {
 } from "@/generated/prisma/enums";
 import {
   generateDynamicNotifications,
+  type DynamicNotification,
   type NotificationSeverity,
   type NotificationSource,
 } from "@/domain/dynamic-notifications";
@@ -64,10 +65,58 @@ export async function persistCurrentNotifications() {
 export async function persistNotificationsForWatchlistItems(
   watchlistItems: WatchlistItem[],
 ) {
+  const plan = await planNotificationsForWatchlistItems(watchlistItems);
+
+  if (plan.missing.length > 0) {
+    await prisma.$transaction(
+      plan.missing.map((notification) =>
+        prisma.notification.create({
+          data: {
+            companyId: notification.company.id,
+            investmentThesisId: notification.investmentThesisId,
+            type: notification.type,
+            severity: severityToPrisma[notification.severity],
+            title: notification.title,
+            message: notification.message,
+            source: sourceToPrisma[notification.source],
+            relatedStatus: notification.relatedStatus,
+          },
+        }),
+      ),
+    );
+  }
+
+  return {
+    createdCount: plan.missing.length,
+    skippedCount: plan.skipped.length,
+    planned: plan.missing,
+    skipped: plan.skipped,
+  };
+}
+
+export async function previewNotificationsForWatchlistItems(
+  watchlistItems: WatchlistItem[],
+) {
+  const plan = await planNotificationsForWatchlistItems(watchlistItems);
+
+  return {
+    createdCount: plan.missing.length,
+    skippedCount: plan.skipped.length,
+    planned: plan.missing,
+    skipped: plan.skipped,
+  };
+}
+
+async function planNotificationsForWatchlistItems(
+  watchlistItems: WatchlistItem[],
+) {
   const candidates = generateDynamicNotifications(watchlistItems);
 
   if (candidates.length === 0) {
-    return { createdCount: 0, skippedCount: 0 };
+    return {
+      missing: [] as DynamicNotification[],
+      skipped: [] as DynamicNotification[],
+    };
   }
 
   const companyIds = [...new Set(candidates.map((item) => item.company.id))];
@@ -101,29 +150,10 @@ export async function persistNotificationsForWatchlistItems(
         ),
       ),
   );
-
-  if (missing.length > 0) {
-    await prisma.$transaction(
-      missing.map((notification) =>
-        prisma.notification.create({
-          data: {
-            companyId: notification.company.id,
-            investmentThesisId: notification.investmentThesisId,
-            type: notification.type,
-            severity: severityToPrisma[notification.severity],
-            title: notification.title,
-            message: notification.message,
-            source: sourceToPrisma[notification.source],
-            relatedStatus: notification.relatedStatus,
-          },
-        }),
-      ),
-    );
-  }
-
+  const missingKeys = new Set(missing.map((item) => item.id));
   return {
-    createdCount: missing.length,
-    skippedCount: candidates.length - missing.length,
+    missing,
+    skipped: candidates.filter((item) => !missingKeys.has(item.id)),
   };
 }
 
