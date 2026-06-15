@@ -19,12 +19,12 @@ const statusConfig: Record<
     cardClassName: "border-emerald-200 bg-emerald-50/40",
   },
   watch: {
-    badgeClassName: "bg-cyan-100 text-cyan-800",
-    cardClassName: "border-cyan-200 bg-cyan-50/40",
-  },
-  warning: {
     badgeClassName: "bg-amber-100 text-amber-800",
     cardClassName: "border-amber-200 bg-amber-50/40",
+  },
+  warning: {
+    badgeClassName: "bg-rose-100 text-rose-800",
+    cardClassName: "border-red-200 bg-red-50/40",
   },
   insufficient_data: {
     badgeClassName: "bg-slate-100 text-slate-500",

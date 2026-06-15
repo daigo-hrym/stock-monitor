@@ -12,6 +12,12 @@ function redirectWithMessage(type: "error" | "success", message: string): never 
   redirect(`/companies?${type}=${encodeURIComponent(message)}`);
 }
 
+function redirectCreateWithError(message: string): never {
+  redirect(
+    `/companies?add=company&error=${encodeURIComponent(message)}`,
+  );
+}
+
 function redirectEditWithError(companyId: string, message: string): never {
   redirect(`/companies/${companyId}/edit?error=${encodeURIComponent(message)}`);
 }
@@ -47,7 +53,7 @@ export async function createCompany(formData: FormData) {
   const parsed = parseCompanyInput(formData);
 
   if (!parsed.ok) {
-    redirectWithMessage("error", parsed.error);
+    redirectCreateWithError(parsed.error);
   }
 
   const existingCompany = await prisma.company.findUnique({
@@ -61,8 +67,7 @@ export async function createCompany(formData: FormData) {
   });
 
   if (existingCompany) {
-    redirectWithMessage(
-      "error",
+    redirectCreateWithError(
       "同じ証券コードと市場の会社が既に登録されています。",
     );
   }

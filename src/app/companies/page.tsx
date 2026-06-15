@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createCompany, deleteCompany } from "./actions";
+import { DecisionType } from "@/generated/prisma/enums";
 import { CollapsibleForm } from "@/components/collapsible-form";
 import { ConfirmedDeleteButton } from "@/components/confirmed-delete-button";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
-import { PageHeader } from "@/components/page-header";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -30,12 +30,16 @@ export default async function CompaniesPage({
     prisma.company.findMany({
       orderBy: [{ createdAt: "desc" }, { name: "asc" }],
       include: {
+        investmentDecisions: {
+          orderBy: [{ decisionDate: "desc" }, { createdAt: "desc" }],
+          take: 1,
+          select: {
+            decision: true,
+          },
+        },
         _count: {
           select: {
             financialSnapshots: true,
-            investmentDecisions: true,
-            investmentTheses: true,
-            observationLogs: true,
           },
         },
       },
@@ -45,21 +49,16 @@ export default async function CompaniesPage({
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Companies"
-        description="調査対象の企業情報、財務スナップショット、投資判断を整理します。"
-      />
-
       <FormMessage error={message.error} success={message.success} />
 
       <CollapsibleForm
         buttonLabel="Add Company"
         title="会社を登録"
-        defaultOpen={Boolean(message.error || message.add === "company")}
+        defaultOpen={message.add === "company"}
       >
         <form action={createCompany} className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-medium text-slate-700">
-            証券コード
+            証券コード *
             <input
               className={inputClassName}
               name="ticker"
@@ -69,7 +68,7 @@ export default async function CompaniesPage({
             />
           </label>
           <label className="text-sm font-medium text-slate-700">
-            会社名
+            会社名 *
             <input
               className={inputClassName}
               name="name"
@@ -79,7 +78,7 @@ export default async function CompaniesPage({
             />
           </label>
           <label className="text-sm font-medium text-slate-700">
-            市場
+            市場 *
             <input
               className={inputClassName}
               name="exchange"
@@ -89,7 +88,7 @@ export default async function CompaniesPage({
             />
           </label>
           <label className="text-sm font-medium text-slate-700">
-            業種
+            業種 *
             <input
               className={inputClassName}
               name="industry"
@@ -99,7 +98,7 @@ export default async function CompaniesPage({
             />
           </label>
           <label className="text-sm font-medium text-slate-700">
-            通貨
+            通貨 *
             <input
               className={inputClassName}
               name="currency"
@@ -109,19 +108,19 @@ export default async function CompaniesPage({
               required
             />
           </label>
-          <div className="flex items-end">
+          <div className="flex justify-start pt-2 md:col-span-2">
             <button
               type="submit"
-              className="w-full rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
             >
-              登録する
+              会社を登録
             </button>
           </div>
         </form>
       </CollapsibleForm>
 
       <section>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-slate-950">会社一覧</h2>
           <span className="text-sm text-slate-500">{companies.length}件</span>
         </div>
@@ -129,9 +128,9 @@ export default async function CompaniesPage({
         {companies.length === 0 ? (
           <div className="mt-4">
             <EmptyState
-              title="Companyがまだありません"
-              reason="財務データ、投資判断、企業カードを管理するには、最初に分析対象のCompanyを登録します。"
-              actionLabel="Add your first company"
+              title="会社がまだありません"
+              reason="分析対象の企業を登録すると財務データや投資判断を管理可能"
+              actionLabel="最初の会社を登録"
               actionHref="/companies?add=company"
             />
           </div>
@@ -146,20 +145,28 @@ export default async function CompaniesPage({
                     <th className="px-5 py-3">市場</th>
                     <th className="px-5 py-3">業種</th>
                     <th className="px-5 py-3">通貨</th>
-                    <th className="px-5 py-3">Snapshots</th>
-                    <th className="px-5 py-3">Actions</th>
+                    <th className="px-5 py-3">投資判断</th>
+                    <th className="px-5 py-3">登録済決算数</th>
+                    <th className="px-5 py-3">操作</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {companies.map((company) => (
                     <tr key={company.id}>
                       <td className="px-5 py-4 font-medium text-slate-950">
-                        {company.ticker}
+                        <Link
+                          href={`/companies/${company.id}`}
+                          className="underline decoration-cyan-300 underline-offset-4"
+                          style={{ color: "#007492" }}
+                        >
+                          {company.ticker}
+                        </Link>
                       </td>
                       <td className="px-5 py-4 text-slate-700">
                         <Link
                           href={`/companies/${company.id}`}
-                          className="font-medium text-cyan-700 hover:text-cyan-900 hover:underline"
+                          className="font-medium underline decoration-cyan-300 underline-offset-4"
+                          style={{ color: "#007492" }}
                         >
                           {company.name}
                         </Link>
@@ -173,6 +180,13 @@ export default async function CompaniesPage({
                       <td className="px-5 py-4 text-slate-600">
                         {company.currency}
                       </td>
+                      <td className="px-5 py-4">
+                        <DecisionBadge
+                          decision={
+                            company.investmentDecisions[0]?.decision ?? null
+                          }
+                        />
+                      </td>
                       <td className="px-5 py-4 text-slate-600">
                         {company._count.financialSnapshots}
                       </td>
@@ -182,22 +196,13 @@ export default async function CompaniesPage({
                             href={`/companies/${company.id}/edit`}
                             className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                           >
-                            Edit
+                            編集
                           </Link>
                           <ConfirmedDeleteButton
                             action={deleteCompany.bind(null, company.id)}
                             confirmationMessage={`${company.ticker} / ${company.name} を削除します。関連データがある場合は削除できません。`}
                           />
                         </div>
-                        {company._count.financialSnapshots +
-                          company._count.investmentDecisions +
-                          company._count.investmentTheses +
-                          company._count.observationLogs >
-                        0 ? (
-                          <p className="mt-2 text-xs text-slate-500">
-                            関連データあり: 削除不可
-                          </p>
-                        ) : null}
                       </td>
                     </tr>
                   ))}
@@ -208,5 +213,35 @@ export default async function CompaniesPage({
         )}
       </section>
     </div>
+  );
+}
+
+function DecisionBadge({ decision }: { decision: DecisionType | null }) {
+  const displayDecision =
+    decision === DecisionType.BUY
+      ? "BUY"
+      : decision === DecisionType.MONITOR
+        ? "MONITOR"
+        : decision
+          ? "OTHER"
+          : "未登録";
+  const styles =
+    decision === DecisionType.BUY
+      ? "bg-emerald-100 text-emerald-800"
+      : decision === DecisionType.MONITOR
+        ? "bg-cyan-100 text-cyan-800"
+        : "bg-slate-100 text-slate-600";
+
+  return (
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles}`}
+      title={
+        decision && displayDecision === "OTHER"
+          ? `Latest decision: ${decision}`
+          : undefined
+      }
+    >
+      {displayDecision}
+    </span>
   );
 }

@@ -9,6 +9,20 @@ type CompanyCardProps = {
   variant?: "detail" | "gallery";
   href?: string;
   snapshotCount?: number;
+  priceSummary?: GalleryPriceSummary;
+  latestObservation?: GalleryObservation | null;
+};
+
+type GalleryPriceSummary = {
+  decisionPrice: string;
+  currentPrice: string;
+  changePercent: number | null;
+  elapsedDays: number | null;
+};
+
+type GalleryObservation = {
+  observedAt: string;
+  summary: string;
 };
 
 const badgeStyles: Record<CompanyCardBadge["tone"], string> = {
@@ -19,8 +33,8 @@ const badgeStyles: Record<CompanyCardBadge["tone"], string> = {
 
 const gapStyles: Record<CompanyCardData["gapStatus"], string> = {
   on_track: "bg-emerald-100 text-emerald-800",
-  watch: "bg-cyan-100 text-cyan-800",
-  warning: "bg-amber-100 text-amber-800",
+  watch: "bg-amber-100 text-amber-800",
+  warning: "bg-rose-100 text-rose-800",
   insufficient_data: "bg-slate-100 text-slate-500",
 };
 
@@ -29,6 +43,8 @@ export function CompanyCard({
   variant = "detail",
   href,
   snapshotCount,
+  priceSummary,
+  latestObservation,
 }: CompanyCardProps) {
   if (variant === "gallery" && href) {
     return (
@@ -36,6 +52,8 @@ export function CompanyCard({
         card={card}
         href={href}
         snapshotCount={snapshotCount ?? 0}
+        priceSummary={priceSummary}
+        latestObservation={latestObservation}
       />
     );
   }
@@ -162,10 +180,14 @@ function GalleryCompanyCard({
   card,
   href,
   snapshotCount,
+  priceSummary,
+  latestObservation,
 }: {
   card: CompanyCardData;
   href: string;
   snapshotCount: number;
+  priceSummary?: GalleryPriceSummary;
+  latestObservation?: GalleryObservation | null;
 }) {
   const needsMoreSnapshots = snapshotCount < 2;
 
@@ -183,19 +205,19 @@ function GalleryCompanyCard({
         <header className="border-b border-slate-200 bg-slate-950 px-5 py-4 text-white">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="font-mono text-xs tracking-[0.16em] text-cyan-300 uppercase">
-                {card.ticker} · {card.market}
+              <p className="font-mono text-xs tracking-[0.16em] text-white uppercase">
+                {card.ticker} · {card.market} · {card.industry}
               </p>
               <h3 className="mt-2 truncate text-xl font-semibold">
                 {card.companyName}
               </h3>
-              <p className="mt-1 truncate text-sm text-slate-300">
-                {card.industry}
-              </p>
+              <PriceSummary summary={priceSummary} />
             </div>
             <div className="shrink-0 text-right">
-              <span className="rounded-full border border-slate-600 bg-slate-900 px-2.5 py-1 font-mono text-[11px] text-slate-200">
-                {card.cardType}
+              <span
+                className={`inline-flex rounded-full px-2.5 py-1 font-mono text-xs font-semibold ${gapStyles[card.gapStatus]}`}
+              >
+                {card.gapStatus}
               </span>
               <p className="mt-2 text-2xl font-semibold">Lv.{card.level}</p>
             </div>
@@ -208,27 +230,6 @@ function GalleryCompanyCard({
               Analysis insufficient: FinancialSnapshot {snapshotCount}/2
             </p>
           ) : null}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <CardField label="Main Attribute" value={card.mainAttribute} />
-            <CardField
-              label="Sub Attributes"
-              value={
-                card.subAttributes.length > 0
-                  ? card.subAttributes.join(" / ")
-                  : "Not set"
-              }
-            />
-            <CardField label="Thesis Status" value={card.thesisStatus} />
-            <div>
-              <p className="font-mono text-xs text-slate-500">Gap Status</p>
-              <span
-                className={`mt-1 inline-flex rounded-full px-2.5 py-1 font-mono text-xs font-semibold ${gapStyles[card.gapStatus]}`}
-              >
-                {card.gapStatus}
-              </span>
-            </div>
-          </div>
 
           <div className="mt-5">
             <p className="font-mono text-xs text-slate-500">Financial Stats</p>
@@ -270,12 +271,75 @@ function GalleryCompanyCard({
             )}
           </div>
 
+          {latestObservation ? (
+            <div className="mt-5 rounded-lg bg-slate-50 p-4">
+              <p className="font-mono text-xs text-slate-500">
+                Latest Observation ·{" "}
+                {formatObservationDate(latestObservation.observedAt)}
+              </p>
+              <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-700">
+                {latestObservation.summary}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4">
+              <p className="font-mono text-xs text-slate-500">
+                Latest Observation
+              </p>
+              <p className="mt-2 text-sm text-slate-600">Not observed yet</p>
+            </div>
+          )}
+
           <p className="mt-5 border-t border-slate-100 pt-4 text-right text-xs font-medium text-cyan-700">
             Company詳細へ →
           </p>
         </div>
       </article>
     </Link>
+  );
+}
+
+function formatObservationDate(value: string) {
+  return new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(value));
+}
+
+function PriceSummary({
+  summary,
+}: {
+  summary: GalleryPriceSummary | undefined;
+}) {
+  if (!summary) {
+    return null;
+  }
+
+  const changeTone =
+    summary.changePercent === null || summary.changePercent === 0
+      ? "text-slate-300"
+      : summary.changePercent > 0
+        ? "text-cyan-300"
+        : "text-red-300";
+  const changeLabel =
+    summary.changePercent === null
+      ? "No data"
+      : `${summary.changePercent > 0 ? "+" : ""}${new Intl.NumberFormat(
+          "ja-JP",
+          { maximumFractionDigits: 2 },
+        ).format(summary.changePercent)}%`;
+  const elapsedLabel =
+    summary.elapsedDays === null ? "No data" : `${summary.elapsedDays}日経過`;
+
+  return (
+    <p className="mt-2 text-sm text-slate-300">
+      {summary.decisionPrice} →{" "}
+      <span className={changeTone}>
+        {summary.currentPrice}（{changeLabel}・{elapsedLabel}）
+      </span>
+    </p>
   );
 }
 

@@ -4,8 +4,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "stock-thesis-monitor",
-    template: "%s | stock-thesis-monitor",
+    default: "Stock Gallery",
+    template: "%s | Stock Gallery",
   },
   description: "A local-first stock research and investment thesis monitor.",
 };

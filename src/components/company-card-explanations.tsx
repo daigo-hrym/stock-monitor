@@ -35,7 +35,7 @@ export function CompanyCardExplanations({
               各スコアを構成するMock Financial Analysisの判定と、使用する財務指標を確認できます。
             </p>
           </div>
-          <DictionaryHelpLink label="Dictionaryで全定義を見る" />
+          <DictionaryHelpLink label="Measuresで全定義を見る" />
         </div>
         <div className="mt-4 grid gap-4 xl:grid-cols-2">
           {card.stats.map((stat) => (
@@ -55,7 +55,7 @@ export function CompanyCardExplanations({
             </p>
           </div>
           <DictionaryHelpLink
-            label="DictionaryでBadge定義を見る"
+            label="MeasuresでBadge定義を見る"
             section="badges"
           />
         </div>

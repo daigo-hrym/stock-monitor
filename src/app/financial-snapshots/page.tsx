@@ -6,7 +6,6 @@ import { DeleteFinancialSnapshotButton } from "@/components/delete-financial-sna
 import { EmptyState } from "@/components/empty-state";
 import { FinancialSnapshotCsvImport } from "@/components/financial-snapshot-csv-import";
 import { FormMessage } from "@/components/form-message";
-import { PageHeader } from "@/components/page-header";
 import {
   financialSnapshotFieldGroups,
   formatDecimal,
@@ -77,11 +76,6 @@ export default async function FinancialSnapshotsPage({
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Financial Snapshots"
-        description="銘柄ごとの財務指標を決算期単位で記録し、推移比較と仮説ギャップ分析の基礎データにします。"
-      />
-
       <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
         金額項目の単位はユーザー入力単位に依存します。同一企業・比較期間では同じ単位を使用してください。
       </div>

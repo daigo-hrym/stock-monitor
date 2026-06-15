@@ -7,6 +7,8 @@ import {
   runDailyReview,
   type DailyReviewResult,
 } from "@/lib/review-run";
+import { persistCurrentNotifications } from "@/lib/persisted-notifications";
+import { prisma } from "@/lib/prisma";
 
 export type DailyReviewPreviewState = {
   status: "idle" | "success" | "error";
@@ -57,4 +59,38 @@ export async function executeDailyReview() {
   revalidatePath("/", "layout");
 
   redirect(`/dashboard?success=${encodeURIComponent(summary)}`);
+}
+
+export async function generateDashboardNotifications() {
+  const result = await persistCurrentNotifications();
+
+  revalidateDashboardNotifications();
+  redirect(
+    `/dashboard?success=${encodeURIComponent(
+      `${result.createdCount}件を保存し、${result.skippedCount}件の重複をスキップしました。`,
+    )}`,
+  );
+}
+
+export async function markAllDashboardNotificationsAsRead() {
+  const result = await prisma.notification.updateMany({
+    where: { isRead: false },
+    data: {
+      isRead: true,
+      readAt: new Date(),
+    },
+  });
+
+  revalidateDashboardNotifications();
+  redirect(
+    `/dashboard?success=${encodeURIComponent(
+      `${result.count}件を既読にしました。`,
+    )}`,
+  );
+}
+
+function revalidateDashboardNotifications() {
+  revalidatePath("/dashboard");
+  revalidatePath("/notifications");
+  revalidatePath("/", "layout");
 }

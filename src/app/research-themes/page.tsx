@@ -6,7 +6,6 @@ import { CollapsibleForm } from "@/components/collapsible-form";
 import { ConfirmedDeleteButton } from "@/components/confirmed-delete-button";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
-import { PageHeader } from "@/components/page-header";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -50,11 +49,6 @@ export default async function ResearchThemesPage({
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Research Themes"
-        description="業界、技術、社会変化など、銘柄調査の起点となるテーマを管理します。"
-      />
-
       <FormMessage error={message.error} success={message.success} />
 
       <CollapsibleForm

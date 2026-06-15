@@ -7,6 +7,17 @@ import type { CompanyCardData } from "@/domain/company-card";
 type CardGalleryItem = {
   companyId: string;
   snapshotCount: number;
+  decision: "BUY" | "MONITOR" | "PASS" | "EXIT" | null;
+  priceSummary: {
+    decisionPrice: string;
+    currentPrice: string;
+    changePercent: number | null;
+    elapsedDays: number | null;
+  };
+  latestObservation: {
+    observedAt: string;
+    summary: string;
+  } | null;
   isWatchlist: boolean;
   isDataInsufficient: boolean;
   card: CompanyCardData;
@@ -18,171 +29,139 @@ type CardGalleryProps = {
 
 type Filters = {
   query: string;
-  mainAttribute: string;
-  subAttribute: string;
   badge: string;
-  cardType: string;
   level: string;
-  thesisStatus: string;
+  watchStatus: string;
   gapStatus: string;
-  watchlistOnly: boolean;
-  warningOnly: boolean;
-  dataInsufficientOnly: boolean;
 };
 
 const initialFilters: Filters = {
   query: "",
-  mainAttribute: "",
-  subAttribute: "",
   badge: "",
-  cardType: "",
   level: "",
-  thesisStatus: "",
+  watchStatus: "",
   gapStatus: "",
-  watchlistOnly: false,
-  warningOnly: false,
-  dataInsufficientOnly: false,
 };
 
 export function CardGallery({ items }: CardGalleryProps) {
-  const [filters, setFilters] = useState(initialFilters);
+  const [draftFilters, setDraftFilters] = useState(initialFilters);
+  const [appliedFilters, setAppliedFilters] = useState(initialFilters);
   const options = useMemo(() => buildFilterOptions(items), [items]);
   const filteredItems = useMemo(
-    () => items.filter((item) => matchesFilters(item, filters)),
-    [filters, items],
+    () => items.filter((item) => matchesFilters(item, appliedFilters)),
+    [appliedFilters, items],
   );
-  const hasActiveFilters = Object.values(filters).some(Boolean);
+  const groupedItems = useMemo(
+    () => ({
+      buy: filteredItems.filter((item) => item.decision === "BUY"),
+      monitor: filteredItems.filter((item) => item.decision === "MONITOR"),
+      other: filteredItems.filter(
+        (item) => item.decision !== "BUY" && item.decision !== "MONITOR",
+      ),
+    }),
+    [filteredItems],
+  );
+  const hasDraftFilters = Object.values(draftFilters).some(Boolean);
+  const hasAppliedFilters = Object.values(appliedFilters).some(Boolean);
 
   function updateFilter(key: keyof Filters, value: string) {
-    setFilters((current) => ({ ...current, [key]: value }));
+    setDraftFilters((current) => ({ ...current, [key]: value }));
   }
 
-  function updateToggle(
-    key: "watchlistOnly" | "warningOnly" | "dataInsufficientOnly",
-    value: boolean,
-  ) {
-    setFilters((current) => ({ ...current, [key]: value }));
+  function applyFilters() {
+    setAppliedFilters(draftFilters);
+  }
+
+  function clearFilters() {
+    setDraftFilters(initialFilters);
+    setAppliedFilters(initialFilters);
   }
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <details className="group rounded-xl border border-slate-200 bg-white shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-slate-950">
+          <span className="group-open:hidden">+ Detailed Filter</span>
+          <span className="hidden group-open:inline">− Detailed Filter</span>
+        </summary>
+
+        <form
+          className="border-t border-slate-200 px-5 pt-5 pb-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            applyFilters();
+          }}
+        >
           <div>
-            <h2 className="text-lg font-semibold text-slate-950">
-              Card Filters
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              複数の条件を組み合わせて絞り込みます。
-            </p>
+            <label
+              htmlFor="card-search"
+              className="text-sm font-medium text-slate-700"
+            >
+              Search
+            </label>
+            <input
+              id="card-search"
+              type="search"
+              value={draftFilters.query}
+              onChange={(event) => updateFilter("query", event.target.value)}
+              placeholder="Ticker / Company Name / Industry"
+              className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-cyan-600 focus:ring-2 focus:ring-cyan-100"
+            />
           </div>
-          <button
-            type="button"
-            onClick={() => setFilters(initialFilters)}
-            disabled={!hasActiveFilters}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Clear filters
-          </button>
-        </div>
 
-        <div className="mt-5">
-          <label
-            htmlFor="card-search"
-            className="text-sm font-medium text-slate-700"
-          >
-            Search
-          </label>
-          <input
-            id="card-search"
-            type="search"
-            value={filters.query}
-            onChange={(event) => updateFilter("query", event.target.value)}
-            placeholder="Ticker / Company Name / Industry"
-            className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-cyan-600 focus:ring-2 focus:ring-cyan-100"
-          />
-        </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <FilterSelect
+              id="watch-status"
+              label="Watch Status"
+              value={draftFilters.watchStatus}
+              options={["BUY", "MONITOR", "OTHER"]}
+              optionLabels={{ OTHER: "その他" }}
+              onChange={(value) => updateFilter("watchStatus", value)}
+            />
+            <FilterSelect
+              id="gap-status"
+              label="Gap Status"
+              value={draftFilters.gapStatus}
+              options={options.gapStatuses}
+              onChange={(value) => updateFilter("gapStatus", value)}
+            />
+            <FilterSelect
+              id="badge"
+              label="Badge"
+              value={draftFilters.badge}
+              options={options.badges}
+              onChange={(value) => updateFilter("badge", value)}
+            />
+            <FilterSelect
+              id="level"
+              label="Level"
+              value={draftFilters.level}
+              options={options.levels}
+              onChange={(value) => updateFilter("level", value)}
+            />
+          </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <FilterSelect
-            id="main-attribute"
-            label="Main Attribute"
-            value={filters.mainAttribute}
-            options={options.mainAttributes}
-            onChange={(value) => updateFilter("mainAttribute", value)}
-          />
-          <FilterSelect
-            id="sub-attribute"
-            label="Sub Attribute"
-            value={filters.subAttribute}
-            options={options.subAttributes}
-            onChange={(value) => updateFilter("subAttribute", value)}
-          />
-          <FilterSelect
-            id="badge"
-            label="Badge"
-            value={filters.badge}
-            options={options.badges}
-            onChange={(value) => updateFilter("badge", value)}
-          />
-          <FilterSelect
-            id="card-type"
-            label="Card Type"
-            value={filters.cardType}
-            options={options.cardTypes}
-            onChange={(value) => updateFilter("cardType", value)}
-          />
-          <FilterSelect
-            id="level"
-            label="Level"
-            value={filters.level}
-            options={options.levels}
-            onChange={(value) => updateFilter("level", value)}
-          />
-          <FilterSelect
-            id="thesis-status"
-            label="Thesis Status"
-            value={filters.thesisStatus}
-            options={options.thesisStatuses}
-            onChange={(value) => updateFilter("thesisStatus", value)}
-          />
-          <FilterSelect
-            id="gap-status"
-            label="Gap Status"
-            value={filters.gapStatus}
-            options={options.gapStatuses}
-            onChange={(value) => updateFilter("gapStatus", value)}
-          />
-        </div>
+          <div className="mt-6 flex justify-end gap-2 border-t border-slate-200 pt-5">
+            <button
+              type="submit"
+              className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+            >
+              Apply Filter
+            </button>
+            <button
+              type="button"
+              onClick={clearFilters}
+              disabled={!hasDraftFilters && !hasAppliedFilters}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Clear Filter
+            </button>
+          </div>
+        </form>
+      </details>
 
-        <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-200 pt-5">
-          <FilterToggle
-            label="Watchlist only"
-            checked={filters.watchlistOnly}
-            onChange={(checked) => updateToggle("watchlistOnly", checked)}
-          />
-          <FilterToggle
-            label="Warning only"
-            checked={filters.warningOnly}
-            onChange={(checked) => updateToggle("warningOnly", checked)}
-          />
-          <FilterToggle
-            label="Data insufficient only"
-            checked={filters.dataInsufficientOnly}
-            onChange={(checked) =>
-              updateToggle("dataInsufficientOnly", checked)
-            }
-          />
-        </div>
-      </section>
-
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-950">Companies</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Level、Stats、Badgeは分析管理状況の可視化であり、投資助言ではありません。
-          </p>
-        </div>
+      <div className="flex items-center gap-2">
+        <h2 className="text-lg font-semibold text-slate-950">Companies</h2>
         <span className="shrink-0 text-sm text-slate-500">
           {filteredItems.length} / {items.length}件
         </span>
@@ -198,54 +177,58 @@ export function CardGallery({ items }: CardGalleryProps) {
           </p>
           <button
             type="button"
-            onClick={() => setFilters(initialFilters)}
+            onClick={clearFilters}
             className="mt-4 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
           >
             Clear filters and show all cards
           </button>
         </section>
       ) : (
-        <section className="grid items-start gap-6 xl:grid-cols-2">
-          {filteredItems.map((item) => (
+        <div className="space-y-10">
+          <GallerySection title="BUY" items={groupedItems.buy} />
+          <GallerySection title="MONITOR" items={groupedItems.monitor} />
+          {groupedItems.other.length > 0 ? (
+            <GallerySection title="OTHER" items={groupedItems.other} />
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GallerySection({
+  title,
+  items,
+}: {
+  title: "BUY" | "MONITOR" | "OTHER";
+  items: CardGalleryItem[];
+}) {
+  return (
+    <section>
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
+        <h3 className="text-base font-semibold text-slate-950">{title}</h3>
+        <span className="text-sm text-slate-500">{items.length}件</span>
+      </div>
+      {items.length === 0 ? (
+        <p className="mt-4 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-5 text-sm text-slate-500">
+          {title}対象のCompanyはありません
+        </p>
+      ) : (
+        <div className="mt-5 grid items-start gap-6 xl:grid-cols-2">
+          {items.map((item) => (
             <CompanyCard
               key={item.companyId}
               card={item.card}
               variant="gallery"
               href={`/companies/${item.companyId}`}
               snapshotCount={item.snapshotCount}
+              priceSummary={item.priceSummary}
+              latestObservation={item.latestObservation}
             />
           ))}
-        </section>
+        </div>
       )}
-    </div>
-  );
-}
-
-function FilterToggle({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label
-      className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium transition ${
-        checked
-          ? "border-cyan-300 bg-cyan-50 text-cyan-800"
-          : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
-      }`}
-    >
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="h-4 w-4 accent-cyan-700"
-      />
-      {label}
-    </label>
+    </section>
   );
 }
 
@@ -254,12 +237,14 @@ function FilterSelect({
   label,
   value,
   options,
+  optionLabels,
   onChange,
 }: {
   id: string;
   label: string;
   value: string;
   options: string[];
+  optionLabels?: Record<string, string>;
   onChange: (value: string) => void;
 }) {
   return (
@@ -274,7 +259,8 @@ function FilterSelect({
         <option value="">All</option>
         {options.map((option) => (
           <option key={option} value={option}>
-            {id === "level" ? `Lv.${option}` : option}
+            {optionLabels?.[option] ??
+              (id === "level" ? `Lv.${option}` : option)}
           </option>
         ))}
       </select>
@@ -284,22 +270,12 @@ function FilterSelect({
 
 function buildFilterOptions(items: CardGalleryItem[]) {
   return {
-    mainAttributes: uniqueSorted(
-      items.map((item) => item.card.mainAttribute),
-    ),
-    subAttributes: uniqueSorted(
-      items.flatMap((item) => item.card.subAttributes),
-    ),
     badges: uniqueSorted(
       items.flatMap((item) => item.card.badges.map((badge) => badge.label)),
     ),
-    cardTypes: uniqueSorted(items.map((item) => item.card.cardType)),
     levels: uniqueSorted(
       items.map((item) => item.card.level.toString()),
       (left, right) => Number(left) - Number(right),
-    ),
-    thesisStatuses: uniqueSorted(
-      items.map((item) => item.card.thesisStatus),
     ),
     gapStatuses: uniqueSorted(items.map((item) => item.card.gapStatus)),
   };
@@ -322,19 +298,19 @@ function matchesFilters(item: CardGalleryItem, filters: Filters) {
 
   return (
     (!query || searchableText.includes(query)) &&
-    (!filters.mainAttribute ||
-      card.mainAttribute === filters.mainAttribute) &&
-    (!filters.subAttribute ||
-      card.subAttributes.includes(filters.subAttribute)) &&
     (!filters.badge ||
       card.badges.some((badge) => badge.label === filters.badge)) &&
-    (!filters.cardType || card.cardType === filters.cardType) &&
     (!filters.level || card.level.toString() === filters.level) &&
-    (!filters.thesisStatus ||
-      card.thesisStatus === filters.thesisStatus) &&
-    (!filters.gapStatus || card.gapStatus === filters.gapStatus) &&
-    (!filters.watchlistOnly || item.isWatchlist) &&
-    (!filters.warningOnly || card.gapStatus === "warning") &&
-    (!filters.dataInsufficientOnly || item.isDataInsufficient)
+    (!filters.watchStatus ||
+      getWatchStatus(item.decision) === filters.watchStatus) &&
+    (!filters.gapStatus || card.gapStatus === filters.gapStatus)
   );
+}
+
+function getWatchStatus(decision: CardGalleryItem["decision"]) {
+  if (decision === "BUY" || decision === "MONITOR") {
+    return decision;
+  }
+
+  return "OTHER";
 }

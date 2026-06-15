@@ -53,10 +53,10 @@ export default async function EditCompanyPage({
           {company.ticker} · {company.exchange}
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-          Edit Company
+          会社情報を編集
         </h1>
         <p className="mt-3 text-sm text-slate-600">
-          Company IDは変わらないため、Financial Snapshotなどの関連は維持されます。
+          Company IDと関連データを維持したまま基本情報を更新
         </p>
       </header>
 
@@ -67,47 +67,47 @@ export default async function EditCompanyPage({
         className="grid gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2"
       >
         <CompanyField
-          label="ticker"
+          label="証券コード"
           name="ticker"
           defaultValue={company.ticker}
           maxLength={20}
         />
         <CompanyField
-          label="companyName"
+          label="会社名"
           name="name"
           defaultValue={company.name}
           maxLength={120}
         />
         <CompanyField
-          label="market"
+          label="市場"
           name="exchange"
           defaultValue={company.exchange}
           maxLength={40}
         />
         <CompanyField
-          label="industry"
+          label="業種"
           name="industry"
           defaultValue={company.industry}
           maxLength={80}
         />
         <CompanyField
-          label="currency"
+          label="通貨"
           name="currency"
           defaultValue={company.currency}
           maxLength={3}
         />
-        <div className="flex items-end gap-3">
+        <div className="flex flex-wrap items-center gap-3 pt-2 md:col-span-2">
           <button
             type="submit"
             className="rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
           >
-            Update Company
+            変更を保存
           </button>
           <Link
             href={`/companies/${company.id}`}
             className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
-            Cancel
+            キャンセル
           </Link>
         </div>
       </form>
@@ -128,7 +128,7 @@ function CompanyField({
 }) {
   return (
     <label className="text-sm font-medium text-slate-700">
-      {label}
+      {label} *
       <input
         className={inputClassName}
         name={name}

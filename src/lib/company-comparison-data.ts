@@ -6,6 +6,7 @@ import {
   type ComparisonCompany,
   type ComparisonMetricKey,
   type ComparisonMetricValue,
+  type ComparisonSnapshot,
 } from "@/domain/company-comparison";
 import { decimalToNumber } from "@/domain/financial-analysis";
 import { getCompanyCardGalleryItems } from "@/lib/company-card-data";
@@ -29,7 +30,6 @@ export async function getCompanyComparisonData(): Promise<
             { fiscalYear: "desc" },
             { fiscalPeriod: "desc" },
           ],
-          take: 2,
         },
       },
       orderBy: [{ name: "asc" }, { ticker: "asc" }],
@@ -65,11 +65,28 @@ export async function getCompanyComparisonData(): Promise<
             buildMetricValue(latest, previous, metric.key),
           ]),
         ) as Record<ComparisonMetricKey, ComparisonMetricValue>,
+        snapshots: company.financialSnapshots.map(buildComparisonSnapshot),
         cardStats: galleryItem.card.stats,
         badges: galleryItem.card.badges,
       },
     ];
   });
+}
+
+function buildComparisonSnapshot(
+  snapshot: FinancialSnapshot,
+): ComparisonSnapshot {
+  return {
+    periodKey: `${snapshot.fiscalYear}:${snapshot.fiscalPeriod}`,
+    periodLabel: formatPeriod(snapshot),
+    periodEndDate: snapshot.periodEndDate.toISOString(),
+    metrics: Object.fromEntries(
+      comparisonMetrics.map((metric) => [
+        metric.key,
+        decimalToNumber(snapshot[metric.key]),
+      ]),
+    ) as Record<ComparisonMetricKey, number | null>,
+  };
 }
 
 function buildMetricValue(

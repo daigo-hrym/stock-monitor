@@ -9,7 +9,7 @@ type DictionaryHelpLinkProps = {
 };
 
 export function DictionaryHelpLink({
-  label = "View all definitions in Dictionary",
+  label = "View all definitions in Measures",
   scoreKey,
   badgeId,
   section,

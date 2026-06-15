@@ -6,44 +6,44 @@ import type {
 export type ComparisonPreference = "higher" | "lower" | "none";
 
 export const comparisonMetrics = [
-  { key: "revenue", label: "revenue", preference: "none" },
-  { key: "operatingProfit", label: "operatingProfit", preference: "none" },
+  { key: "revenue", label: "売上高", preference: "none" },
+  { key: "operatingProfit", label: "営業利益", preference: "none" },
   {
     key: "operatingMargin",
-    label: "operatingMargin",
+    label: "営業利益率",
     preference: "higher",
   },
-  { key: "roa", label: "roa", preference: "higher" },
-  { key: "stockPrice", label: "stockPrice", preference: "none" },
-  { key: "eps", label: "eps", preference: "higher" },
-  { key: "per", label: "per", preference: "lower" },
-  { key: "pbr", label: "pbr", preference: "lower" },
+  { key: "roa", label: "ROA", preference: "higher" },
+  { key: "stockPrice", label: "株価", preference: "none" },
+  { key: "eps", label: "EPS", preference: "higher" },
+  { key: "per", label: "PER", preference: "lower" },
+  { key: "pbr", label: "PBR", preference: "lower" },
   {
     key: "operatingCashFlow",
-    label: "operatingCashFlow",
+    label: "営業キャッシュフロー",
     preference: "higher",
   },
-  { key: "freeCashFlow", label: "freeCashFlow", preference: "higher" },
+  { key: "freeCashFlow", label: "フリーキャッシュフロー", preference: "higher" },
   {
     key: "dividendPerShare",
-    label: "dividendPerShare",
+    label: "1株当たり配当",
     preference: "higher",
   },
-  { key: "payoutRatio", label: "payoutRatio", preference: "none" },
-  { key: "debtRatio", label: "debtRatio", preference: "lower" },
-  { key: "equityRatio", label: "equityRatio", preference: "higher" },
+  { key: "payoutRatio", label: "配当性向", preference: "none" },
+  { key: "debtRatio", label: "負債比率", preference: "lower" },
+  { key: "equityRatio", label: "自己資本比率", preference: "higher" },
   {
     key: "accountsReceivableSalesRatio",
-    label: "accountsReceivableSalesRatio",
+    label: "売掛金売上比率",
     preference: "lower",
   },
   {
     key: "inventorySalesRatio",
-    label: "inventorySalesRatio",
+    label: "棚卸資産売上比率",
     preference: "lower",
   },
-  { key: "buybackAmount", label: "buybackAmount", preference: "higher" },
-  { key: "buybackShares", label: "buybackShares", preference: "higher" },
+  { key: "buybackAmount", label: "自社株買い金額", preference: "higher" },
+  { key: "buybackShares", label: "自社株買い株数", preference: "higher" },
 ] as const satisfies ReadonlyArray<{
   key: string;
   label: string;
@@ -58,6 +58,13 @@ export type ComparisonMetricValue = {
   changePercent: number | null;
 };
 
+export type ComparisonSnapshot = {
+  periodKey: string;
+  periodLabel: string;
+  periodEndDate: string;
+  metrics: Record<ComparisonMetricKey, number | null>;
+};
+
 export type ComparisonCompany = {
   companyId: string;
   ticker: string;
@@ -68,6 +75,7 @@ export type ComparisonCompany = {
   latestPeriodLabel: string | null;
   previousPeriodLabel: string | null;
   metrics: Record<ComparisonMetricKey, ComparisonMetricValue>;
+  snapshots: ComparisonSnapshot[];
   cardStats: CompanyCardStat[];
   badges: CompanyCardBadge[];
 };

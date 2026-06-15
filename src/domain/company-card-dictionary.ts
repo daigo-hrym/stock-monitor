@@ -45,9 +45,9 @@ export const scoreDictionary: ScoreDictionaryEntry[] = [
   {
     key: "growth",
     name: "Growth",
-    shortDescription: "売上成長とEPS・株価の整合性を確認します。",
+    shortDescription: "売上成長とEPS・株価の整合性を確認",
     whatItMeasures:
-      "事業規模の拡大と、1株利益の変化が株価の方向性と整合しているかを見ます。",
+      "事業規模の拡大と、1株利益の変化が株価の方向性と整合しているかを確認",
     analysisIds: ["revenue_trend", "eps_stock_alignment"],
     relatedMetrics: ["revenue", "eps", "stockPrice"],
     positiveSignals: [
@@ -66,9 +66,9 @@ export const scoreDictionary: ScoreDictionaryEntry[] = [
   {
     key: "profitability",
     name: "Profitability",
-    shortDescription: "利益成長、利益率、資産効率を確認します。",
+    shortDescription: "利益成長、利益率、資産効率を確認",
     whatItMeasures:
-      "営業利益の成長、売上から利益を生む力、総資産を使う効率をまとめて見ます。",
+      "営業利益の成長、売上から利益を生む力、総資産を使う効率を確認",
     analysisIds: [
       "operating_profit_trend",
       "operating_margin_trend",
@@ -91,9 +91,9 @@ export const scoreDictionary: ScoreDictionaryEntry[] = [
   {
     key: "cashPower",
     name: "Cash Power",
-    shortDescription: "利益の現金化とFCFの安定性を確認します。",
+    shortDescription: "利益の現金化とFCFの安定性を確認",
     whatItMeasures:
-      "会計上の利益が営業Cash Flowを伴っているか、投資後の余剰Cash Flowが安定しているかを見ます。",
+      "会計上の利益が営業Cash Flowを伴っているか、投資後の余剰Cash Flowが安定しているかを確認",
     analysisIds: ["profit_cash_flow_alignment", "free_cash_flow"],
     relatedMetrics: [
       "operatingProfit",
@@ -116,9 +116,9 @@ export const scoreDictionary: ScoreDictionaryEntry[] = [
   {
     key: "safety",
     name: "Safety",
-    shortDescription: "財務安全性と運転資本の悪化兆候を確認します。",
+    shortDescription: "財務安全性と運転資本の悪化兆候を確認",
     whatItMeasures:
-      "負債と自己資本のバランスに加え、売掛金や在庫が売上以上の速度で増えていないかを見ます。",
+      "負債と自己資本のバランスに加え、売掛金や在庫が売上以上の速度で増えていないかを確認",
     analysisIds: [
       "financial_safety",
       "accounts_receivable_ratio",
@@ -146,9 +146,9 @@ export const scoreDictionary: ScoreDictionaryEntry[] = [
   {
     key: "shareholderReturn",
     name: "Shareholder Return",
-    shortDescription: "配当、自社株買い、株式数の変化を確認します。",
+    shortDescription: "配当、自社株買い、株式数の変化を確認",
     whatItMeasures:
-      "配当の持続可能性、自社株買いの実施、発行済株式数の希薄化または減少を見ます。",
+      "配当の持続可能性、自社株買いの実施、発行済株式数の希薄化または減少を確認",
     analysisIds: ["payout_ratio", "buybacks", "shares_outstanding"],
     relatedMetrics: [
       "dividendPerShare",
@@ -173,9 +173,9 @@ export const scoreDictionary: ScoreDictionaryEntry[] = [
   {
     key: "valuation",
     name: "Valuation",
-    shortDescription: "PER・PBRとEPS・株価の関係を確認します。",
+    shortDescription: "PER・PBRとEPS・株価の関係を確認",
     whatItMeasures:
-      "利益・純資産に対する市場評価の変化と、EPSに対して株価上昇が先行していないかを見ます。",
+      "利益・純資産に対する市場評価の変化と、EPSに対して株価上昇が先行していないかを確認",
     analysisIds: ["valuation_multiples", "eps_stock_alignment"],
     relatedMetrics: ["per", "pbr", "eps", "stockPrice"],
     positiveSignals: [
@@ -194,9 +194,9 @@ export const scoreDictionary: ScoreDictionaryEntry[] = [
   {
     key: "quality",
     name: "Quality",
-    shortDescription: "収益性、Cash Power、安全性を総合します。",
+    shortDescription: "収益性、Cash Power、安全性を総合評価",
     whatItMeasures:
-      "Profitability、Cash Power、Safetyの3スコアを単純平均した総合的な事業品質の可視化です。",
+      "Profitability、Cash Power、Safetyの3スコアを単純平均した総合的な事業品質の可視化",
     analysisIds: [],
     relatedMetrics: [
       "operatingMargin",
@@ -222,9 +222,9 @@ export const scoreDictionary: ScoreDictionaryEntry[] = [
   {
     key: "momentum",
     name: "Momentum",
-    shortDescription: "売上・利益・EPSと株価の方向性を確認します。",
+    shortDescription: "売上・利益・EPSと株価の方向性を確認",
     whatItMeasures:
-      "売上と営業利益の業績方向に、EPSと株価の動きが伴っているかを見ます。",
+      "売上と営業利益の業績方向に、EPSと株価の動きが伴っているかを確認",
     analysisIds: [
       "revenue_trend",
       "operating_profit_trend",
@@ -251,59 +251,59 @@ export const badgeDictionary: BadgeDictionaryEntry[] = [
     id: "cash-engine",
     name: "Cash Engine",
     type: "positive",
-    description: "FCFの安定性を示すBadgeです。",
+    description: "FCFの安定性を示すBadge",
     whenItAppears: "確認できる期間のfreeCashFlowがすべてプラスのとき。",
     relatedMetrics: ["freeCashFlow"],
     nextCheck:
-      "FCFの源泉が継続的な営業Cash Flowか、一時的な投資縮小ではないか確認します。",
+      "FCFの源泉が継続的な営業Cash Flowか、一時的な投資縮小ではないか確認",
   },
   {
     id: "margin-climber",
     name: "Margin Climber",
     type: "positive",
-    description: "営業利益率の改善傾向を示すBadgeです。",
+    description: "営業利益率の改善傾向を示すBadge",
     whenItAppears: "operatingMarginが比較期間で改善傾向のとき。",
     relatedMetrics: ["operatingMargin", "operatingProfit", "revenue"],
     nextCheck:
-      "値上げ、製品構成、コスト削減など、利益率改善の再現性を確認します。",
+      "値上げ、製品構成、コスト削減など、利益率改善の再現性を確認",
   },
   {
     id: "dividend-knight",
     name: "Dividend Knight",
     type: "positive",
-    description: "配当実績と配当性向の健全性を示すBadgeです。",
+    description: "配当実績と配当性向の健全性を示すBadge",
     whenItAppears:
       "最新dividendPerShareがプラスで、payoutRatioが過剰ではないとき。",
     relatedMetrics: ["dividendPerShare", "payoutRatio", "freeCashFlow"],
     nextCheck:
-      "配当がFCFで賄われているか、将来の投資余力を圧迫していないか確認します。",
+      "配当がFCFで賄われているか、将来の投資余力を圧迫していないか確認",
   },
   {
     id: "balance-shield",
     name: "Balance Shield",
     type: "positive",
-    description: "負債比率と自己資本比率による財務安全性を示すBadgeです。",
+    description: "負債比率と自己資本比率による財務安全性を示すBadge",
     whenItAppears: "debtRatioが60%以下かつequityRatioが40%以上のとき。",
     relatedMetrics: ["debtRatio", "equityRatio"],
     nextCheck:
-      "業種特性と有利子負債の返済期限を踏まえ、基準値だけでなく負債の質を確認します。",
+      "業種特性と有利子負債の返済期限を踏まえ、基準値だけでなく負債の質を確認",
   },
   {
     id: "eps-booster",
     name: "EPS Booster",
     type: "positive",
-    description: "EPS改善または発行済株式数の減少を示すBadgeです。",
+    description: "EPS改善または発行済株式数の減少を示すBadge",
     whenItAppears:
       "EPSと株価の方向性が整合するか、sharesOutstandingが減少傾向のとき。",
     relatedMetrics: ["eps", "stockPrice", "sharesOutstanding"],
     nextCheck:
-      "EPS改善が純利益成長によるものか、自社株買いによる分母減少かを切り分けます。",
+      "EPS改善が純利益成長によるものか、自社株買いによる分母減少かを切り分け",
   },
   {
     id: "receivable-watch",
     name: "Receivable Watch",
     type: "warning",
-    description: "売掛金の増加ペースを確認するための注意Badgeです。",
+    description: "売掛金の増加ペースを確認する注意Badge",
     whenItAppears: "accountsReceivableSalesRatioが悪化傾向のとき。",
     relatedMetrics: [
       "accountsReceivable",
@@ -311,34 +311,34 @@ export const badgeDictionary: BadgeDictionaryEntry[] = [
       "revenue",
     ],
     nextCheck:
-      "回収期間、顧客構成、売上認識、貸倒リスクに変化がないか確認します。",
+      "回収期間、顧客構成、売上認識、貸倒リスクに変化がないか確認",
   },
   {
     id: "inventory-watch",
     name: "Inventory Watch",
     type: "warning",
-    description: "在庫の増加ペースを確認するための注意Badgeです。",
+    description: "在庫の増加ペースを確認する注意Badge",
     whenItAppears: "inventorySalesRatioが悪化傾向のとき。",
     relatedMetrics: ["inventory", "inventorySalesRatio", "revenue"],
     nextCheck:
-      "需要鈍化、製品陳腐化、先行生産、原材料確保のどれが要因か確認します。",
+      "需要鈍化、製品陳腐化、先行生産、原材料確保のどれが要因か確認",
   },
   {
     id: "valuation-heat",
     name: "Valuation Heat",
     type: "warning",
-    description: "PER・PBRの上昇による評価過熱を確認するBadgeです。",
+    description: "PER・PBRの上昇による評価過熱を確認するBadge",
     whenItAppears:
       "Mock Financial AnalysisまたはGap AnalysisでPER / PBRの上昇が検知されたとき。",
     relatedMetrics: ["per", "pbr", "eps", "stockPrice"],
     nextCheck:
-      "株価上昇を利益成長が裏付けているか、期待先行になっていないか確認します。",
+      "株価上昇を利益成長が裏付けているか、期待先行になっていないか確認",
   },
   {
     id: "thesis-break-alert",
     name: "Thesis Break Alert",
     type: "warning",
-    description: "投資仮説との重大なギャップを確認するBadgeです。",
+    description: "投資仮説との重大なギャップを確認するBadge",
     whenItAppears: "Mock Gap Analysisの総合statusがwarningのとき。",
     relatedMetrics: [
       "price_change",
@@ -350,7 +350,7 @@ export const badgeDictionary: BadgeDictionaryEntry[] = [
       "thesis_break_signals",
     ],
     nextCheck:
-      "warningになったGap項目とthesisBreakConditionを読み直し、人間が仮説継続可否を判断します。",
+      "warningになったGap項目とthesisBreakConditionを読み直し、人間が仮説継続可否を判断",
   },
 ];
 

@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DecisionType } from "@/generated/prisma/enums";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
 import { NextActionSummary } from "@/components/next-action-summary";
-import type { ThesisGapAnalysisStatus } from "@/domain/thesis-gap-analysis";
 import {
   formatDecimal,
   formatPeriodEndDate,
 } from "@/lib/financial-snapshot";
-import { getWatchlistItems } from "@/lib/watchlist-data";
+import {
+  getWatchlistItems,
+  type WatchlistItem,
+} from "@/lib/watchlist-data";
 
 export const metadata: Metadata = {
   title: "Watchlist",
@@ -17,39 +18,20 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const statusStyles: Record<ThesisGapAnalysisStatus, string> = {
-  on_track: "bg-emerald-100 text-emerald-800",
-  watch: "bg-cyan-100 text-cyan-800",
-  warning: "bg-amber-100 text-amber-800",
-  insufficient_data: "bg-slate-100 text-slate-500",
-};
-
-const decisionStyles: Record<DecisionType, string> = {
-  BUY: "bg-emerald-100 text-emerald-800",
-  MONITOR: "bg-cyan-100 text-cyan-800",
-  PASS: "bg-slate-200 text-slate-700",
-  EXIT: "bg-amber-100 text-amber-800",
-};
-
 export default async function WatchlistPage() {
   const watchlistItems = await getWatchlistItems();
+  const buyItems = watchlistItems.filter(
+    (item) => item.latestDecision.decision === DecisionType.BUY,
+  );
+  const monitorItems = watchlistItems.filter(
+    (item) => item.latestDecision.decision === DecisionType.MONITOR,
+  );
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Watchlist"
-        description="最新判断がBUYまたはMONITORの銘柄について、現在の仮説・観察状況・Gap Analysisを一覧で確認します。"
-      />
-
-      <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-        Mock分析は確認観点を提示するだけです。投資判断の変更は人間が行います。
-      </div>
-
-      <div className="flex items-center justify-between">
+      <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold text-slate-950">Companies</h2>
-        <span className="text-sm text-slate-500">
-          {watchlistItems.length}件
-        </span>
+        <span className="text-sm text-slate-500">{watchlistItems.length}件</span>
       </div>
 
       {watchlistItems.length === 0 ? (
@@ -60,121 +42,121 @@ export default async function WatchlistPage() {
           actionHref="/companies"
         />
       ) : (
-        <section className="grid gap-5 xl:grid-cols-2">
-          {watchlistItems.map(
-            ({
-              company,
-              latestDecision,
-              latestThesis,
-              latestObservation,
-              gapStatus,
-              priceChange,
-              nextAction,
-              staleness,
-            }) => (
-              <article
-                key={company.id}
-                className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="font-mono text-xs text-slate-500">
-                      {company.ticker} · {company.exchange}
-                    </p>
-                    <h3 className="mt-1 text-xl font-semibold text-slate-950">
-                      {company.name}
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {company.industry || "No data"}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${decisionStyles[latestDecision.decision]}`}
-                    >
-                      {latestDecision.decision}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium ${statusStyles[gapStatus]}`}
-                    >
-                      {gapStatus}
-                    </span>
-                  </div>
-                </div>
-
-                <dl className="mt-6 grid gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
-                  <DataItem
-                    label="decisionDate"
-                    value={formatPeriodEndDate(latestDecision.decisionDate)}
-                  />
-                  <DataItem
-                    label="decisionPrice"
-                    value={withCurrency(
-                      formatDecimal(latestDecision.decisionPrice),
-                      latestDecision.decisionPrice
-                        ? latestDecision.currency
-                        : null,
-                    )}
-                  />
-                  <DataItem
-                    label="investmentThesis"
-                    value={latestThesis ? "Set" : "Not set"}
-                  />
-                  <DataItem
-                    label="observationLog"
-                    value={latestObservation ? "Set" : "Not set"}
-                  />
-                  <DataItem
-                    label="currentPrice"
-                    value={withCurrency(
-                      formatDecimal(latestObservation?.currentPrice),
-                      latestObservation?.currentPrice
-                        ? company.currency
-                        : null,
-                    )}
-                  />
-                  <DataItem
-                    label="priceChange"
-                    value={
-                      priceChange === null
-                        ? "No data"
-                        : `${formatSigned(priceChange)}%`
-                    }
-                  />
-                </dl>
-
-                <div className="mt-5">
-                  <NextActionSummary
-                    nextAction={nextAction}
-                    staleness={staleness}
-                    compact
-                  />
-                </div>
-
-                {latestObservation ? (
-                  <div className="mt-5 rounded-lg bg-slate-50 p-4">
-                    <p className="font-mono text-xs text-slate-500">
-                      latestObservation ·{" "}
-                      {formatPeriodEndDate(latestObservation.observedAt)}
-                    </p>
-                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-700">
-                      {latestObservation.summary}
-                    </p>
-                  </div>
-                ) : null}
-
-                <Link
-                  href={`/companies/${company.id}`}
-                  className="mt-6 inline-flex rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
-                >
-                  Company詳細へ
-                </Link>
-              </article>
-            ),
-          )}
-        </section>
+        <div className="space-y-10">
+          <WatchlistSection title="BUY" items={buyItems} />
+          <WatchlistSection title="MONITOR" items={monitorItems} />
+        </div>
       )}
     </div>
+  );
+}
+
+function WatchlistSection({
+  title,
+  items,
+}: {
+  title: "BUY" | "MONITOR";
+  items: WatchlistItem[];
+}) {
+  return (
+    <section>
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
+        <h3 className="text-base font-semibold text-slate-950">{title}</h3>
+        <span className="text-sm text-slate-500">{items.length}件</span>
+      </div>
+      {items.length === 0 ? (
+        <p className="mt-4 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-5 text-sm text-slate-500">
+          {title}対象のCompanyはありません
+        </p>
+      ) : (
+        <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          {items.map((item) => (
+            <WatchlistCard key={item.company.id} item={item} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function WatchlistCard({ item }: { item: WatchlistItem }) {
+  const {
+    company,
+    latestDecision,
+    latestObservation,
+    priceChange,
+    nextAction,
+    staleness,
+  } = item;
+
+  return (
+    <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div>
+        <p className="font-mono text-xs text-slate-500">
+          {company.ticker} · {company.exchange}
+        </p>
+        <h3 className="mt-1 text-xl font-semibold text-slate-950">
+          {company.name}
+        </h3>
+        <p className="mt-1 text-sm text-slate-600">
+          {company.industry || "No data"}
+        </p>
+      </div>
+
+      <div className="mt-5">
+        <NextActionSummary
+          nextAction={nextAction}
+          staleness={staleness}
+          compact
+        />
+      </div>
+
+      <dl className="mt-6 grid gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
+        <DataItem
+          label="Decision Date"
+          value={formatDecisionDate(latestDecision.decisionDate)}
+        />
+        <div aria-hidden="true" className="hidden sm:block" />
+        <DataItem
+          label="Decision Price"
+          value={withCurrency(
+            formatDecimal(latestDecision.decisionPrice),
+            latestDecision.decisionPrice ? latestDecision.currency : null,
+          )}
+        />
+        <DataItem
+          label="Current Price"
+          value={formatCurrentPrice(
+            latestObservation?.currentPrice
+              ? withCurrency(
+                  formatDecimal(latestObservation.currentPrice),
+                  company.currency,
+                )
+              : "No data",
+            priceChange,
+          )}
+        />
+      </dl>
+
+      {latestObservation ? (
+        <div className="mt-5 rounded-lg bg-slate-50 p-4">
+          <p className="font-mono text-xs text-slate-500">
+            Latest Observation ·{" "}
+            {formatPeriodEndDate(latestObservation.observedAt)}
+          </p>
+          <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-700">
+            {latestObservation.summary}
+          </p>
+        </div>
+      ) : null}
+
+      <Link
+        href={`/companies/${company.id}`}
+        className="mt-6 inline-flex rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
+      >
+        Company詳細へ
+      </Link>
+    </article>
   );
 }
 
@@ -197,4 +179,58 @@ function formatSigned(value: number) {
 
 function withCurrency(value: string, currency: string | null) {
   return currency ? `${value} ${currency}` : value;
+}
+
+function formatCurrentPrice(value: string, priceChange: number | null) {
+  if (priceChange === null) {
+    return value;
+  }
+
+  return `${value} (${formatSigned(priceChange)}%)`;
+}
+
+function formatDecisionDate(value: Date) {
+  const formattedDate = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(value);
+  const elapsedDays = differenceInTokyoCalendarDays(new Date(), value);
+
+  return `${formattedDate} (${elapsedDays}日経過)`;
+}
+
+function differenceInTokyoCalendarDays(later: Date, earlier: Date) {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const laterParts = getDateParts(formatter, later);
+  const earlierParts = getDateParts(formatter, earlier);
+
+  return Math.max(
+    0,
+    Math.floor(
+      (Date.UTC(laterParts.year, laterParts.month - 1, laterParts.day) -
+        Date.UTC(
+          earlierParts.year,
+          earlierParts.month - 1,
+          earlierParts.day,
+        )) /
+        (24 * 60 * 60 * 1000),
+    ),
+  );
+}
+
+function getDateParts(formatter: Intl.DateTimeFormat, value: Date) {
+  const parts = formatter.formatToParts(value);
+
+  return {
+    year: Number(parts.find((part) => part.type === "year")?.value),
+    month: Number(parts.find((part) => part.type === "month")?.value),
+    day: Number(parts.find((part) => part.type === "day")?.value),
+  };
 }

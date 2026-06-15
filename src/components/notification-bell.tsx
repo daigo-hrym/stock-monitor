@@ -22,21 +22,11 @@ export function NotificationBell({ counts }: NotificationBellProps) {
   const urgent = counts.high + counts.medium;
 
   return (
-    <div className="flex items-center gap-3">
-      <div className="hidden items-center gap-2 xl:flex">
-        {severityLabels.map((severity) => (
-          <span
-            key={severity}
-            className="font-mono text-[11px] text-slate-500"
-          >
-            {severity} unread {counts[severity]}
-          </span>
-        ))}
-      </div>
+    <div>
       <Link
         href="/notifications"
-        aria-label={`Unread notifications: ${total}件`}
-        title={`Unread high ${counts.high} / medium ${counts.medium} / low ${counts.low} / info ${counts.info}`}
+        aria-label={`未読通知 ${total}件`}
+        title={`未読通知: high ${counts.high} / medium ${counts.medium} / low ${counts.low} / info ${counts.info}`}
         className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full border transition ${
           urgent > 0
             ? "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"

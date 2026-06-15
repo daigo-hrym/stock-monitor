@@ -11,7 +11,7 @@ type ConfirmedDeleteButtonProps = {
 export function ConfirmedDeleteButton({
   action,
   confirmationMessage,
-  label = "Delete",
+  label = "削除",
 }: ConfirmedDeleteButtonProps) {
   return (
     <form
@@ -36,7 +36,7 @@ function DeleteButton({ label }: { label: string }) {
       disabled={pending}
       className="rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
     >
-      {pending ? "Deleting..." : label}
+      {pending ? "削除中..." : label}
     </button>
   );
 }

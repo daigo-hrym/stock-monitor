@@ -20,14 +20,10 @@ export function CollapsibleForm({
       open={defaultOpen}
       className="group rounded-xl border border-slate-200 bg-white shadow-sm"
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+      <summary className="cursor-pointer list-none rounded-xl px-5 py-4 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
         <span>
           <span className="group-open:hidden">+ {buttonLabel}</span>
-          <span className="hidden group-open:inline">− Close form</span>
-        </span>
-        <span className="text-xs font-normal text-slate-500">
-          <span className="group-open:hidden">Open</span>
-          <span className="hidden group-open:inline">Expanded</span>
+          <span className="hidden group-open:inline">− Close</span>
         </span>
       </summary>
 

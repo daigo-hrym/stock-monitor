@@ -159,6 +159,7 @@ async function planNotificationsForWatchlistItems(
 
 export async function getPersistedNotifications() {
   const notifications = await prisma.notification.findMany({
+    where: { isRead: false },
     include: {
       company: {
         select: {
@@ -204,6 +205,14 @@ export async function getUnreadNotificationOverview() {
     urgentUnread: counts.high + counts.medium,
   };
 }
+
+export type PersistedNotificationItem = Awaited<
+  ReturnType<typeof getPersistedNotifications>
+>[number];
+
+export type UnreadNotificationOverview = Awaited<
+  ReturnType<typeof getUnreadNotificationOverview>
+>;
 
 function buildNotificationKey(
   companyId: string,

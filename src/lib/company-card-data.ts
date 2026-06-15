@@ -2,7 +2,10 @@ import "server-only";
 
 import { DecisionType } from "@/generated/prisma/enums";
 import { buildCompanyCard } from "@/domain/company-card";
-import { analyzeFinancialSnapshots } from "@/domain/financial-analysis";
+import {
+  analyzeFinancialSnapshots,
+  decimalToNumber,
+} from "@/domain/financial-analysis";
 import { analyzeThesisGap } from "@/domain/thesis-gap-analysis";
 import { prisma } from "@/lib/prisma";
 
@@ -55,6 +58,18 @@ export async function getCompanyCardGalleryItems() {
     return {
       companyId: company.id,
       snapshotCount: company.financialSnapshots.length,
+      decision: latestDecision?.decision ?? null,
+      priceSummary: buildPriceSummary(
+        latestDecision,
+        latestObservation,
+        company.currency,
+      ),
+      latestObservation: latestObservation
+        ? {
+            observedAt: latestObservation.observedAt.toISOString(),
+            summary: latestObservation.summary,
+          }
+        : null,
       isWatchlist:
         latestDecision?.decision === DecisionType.BUY ||
         latestDecision?.decision === DecisionType.MONITOR,
@@ -80,3 +95,79 @@ export async function getCompanyCardGalleryItems() {
 export type CompanyCardGalleryItem = Awaited<
   ReturnType<typeof getCompanyCardGalleryItems>
 >[number];
+
+function buildPriceSummary(
+  decision: {
+    decisionDate: Date;
+    decisionPrice: { toString(): string } | null;
+    currency: string | null;
+  } | null,
+  observation: {
+    currentPrice: { toString(): string } | null;
+  } | null,
+  companyCurrency: string,
+) {
+  const decisionPrice = decimalToNumber(decision?.decisionPrice);
+  const currentPrice = decimalToNumber(observation?.currentPrice);
+  const changePercent =
+    decisionPrice !== null && decisionPrice !== 0 && currentPrice !== null
+      ? ((currentPrice - decisionPrice) / Math.abs(decisionPrice)) * 100
+      : null;
+
+  return {
+    decisionPrice: formatPrice(
+      decisionPrice,
+      decision?.currency ?? companyCurrency,
+    ),
+    currentPrice: formatPrice(currentPrice, companyCurrency),
+    changePercent,
+    elapsedDays: decision
+      ? differenceInTokyoCalendarDays(new Date(), decision.decisionDate)
+      : null,
+  };
+}
+
+function formatPrice(value: number | null, currency: string) {
+  if (value === null) {
+    return "No data";
+  }
+
+  return `${new Intl.NumberFormat("ja-JP", {
+    useGrouping: true,
+    maximumFractionDigits: 4,
+  }).format(value)} ${currency}`;
+}
+
+function differenceInTokyoCalendarDays(later: Date, earlier: Date) {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const laterParts = getDateParts(formatter, later);
+  const earlierParts = getDateParts(formatter, earlier);
+
+  return Math.max(
+    0,
+    Math.floor(
+      (Date.UTC(laterParts.year, laterParts.month - 1, laterParts.day) -
+        Date.UTC(
+          earlierParts.year,
+          earlierParts.month - 1,
+          earlierParts.day,
+        )) /
+        (24 * 60 * 60 * 1000),
+    ),
+  );
+}
+
+function getDateParts(formatter: Intl.DateTimeFormat, value: Date) {
+  const parts = formatter.formatToParts(value);
+
+  return {
+    year: Number(parts.find((part) => part.type === "year")?.value),
+    month: Number(parts.find((part) => part.type === "month")?.value),
+    day: Number(parts.find((part) => part.type === "day")?.value),
+  };
+}

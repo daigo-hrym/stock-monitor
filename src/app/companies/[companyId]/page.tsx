@@ -248,9 +248,9 @@ export default async function CompanyDetailPage({
       <div id="company-card" className="scroll-mt-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-200 bg-cyan-50/60 px-4 py-3">
           <p className="text-sm text-cyan-950">
-            Company CardのScoreとBadgeの共通定義はDictionaryで確認できます。
+            Company CardのScoreとBadgeの共通定義はMeasuresで確認できます。
           </p>
-          <DictionaryHelpLink label="Open Dictionary" />
+          <DictionaryHelpLink label="Open Measures" />
         </div>
         <CompanyCard card={companyCard} />
       </div>
