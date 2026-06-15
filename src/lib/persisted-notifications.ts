@@ -10,7 +10,10 @@ import {
   type NotificationSource,
 } from "@/domain/dynamic-notifications";
 import { prisma } from "@/lib/prisma";
-import { getWatchlistItems } from "@/lib/watchlist-data";
+import {
+  getWatchlistItems,
+  type WatchlistItem,
+} from "@/lib/watchlist-data";
 
 export const notificationSeverities: NotificationSeverity[] = [
   "high",
@@ -55,6 +58,12 @@ const prismaToSeverity: Record<
 
 export async function persistCurrentNotifications() {
   const watchlistItems = await getWatchlistItems();
+  return persistNotificationsForWatchlistItems(watchlistItems);
+}
+
+export async function persistNotificationsForWatchlistItems(
+  watchlistItems: WatchlistItem[],
+) {
   const candidates = generateDynamicNotifications(watchlistItems);
 
   if (candidates.length === 0) {

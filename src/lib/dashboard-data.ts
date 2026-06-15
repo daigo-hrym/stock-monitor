@@ -22,6 +22,7 @@ export async function getDashboardData() {
     actionCompanies,
     recentScoreHistories,
     recentGapHistories,
+    recentReviewRuns,
   ] = await Promise.all([
     getNotificationOverview(),
     getWatchlistItems(),
@@ -112,6 +113,10 @@ export async function getDashboardData() {
         },
       },
     }),
+    prisma.reviewRun.findMany({
+      orderBy: [{ startedAt: "desc" }, { createdAt: "desc" }],
+      take: 10,
+    }),
   ]);
   const nextActions = actionCompanies
     .map((company) => {
@@ -174,6 +179,7 @@ export async function getDashboardData() {
       recentScoreHistories,
       recentGapHistories,
     ),
+    recentReviewRuns,
     nextActions,
   };
 }

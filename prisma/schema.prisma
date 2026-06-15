@@ -47,6 +47,18 @@ enum ResearchMemoSourceType {
   MANUAL
 }
 
+enum ReviewRunType {
+  DAILY
+  WEEKLY
+  MANUAL
+}
+
+enum ReviewRunStatus {
+  SUCCESS
+  PARTIAL
+  FAILED
+}
+
 model Company {
   id                  String                @id @default(cuid())
   name                String
@@ -254,4 +266,22 @@ model ResearchMemo {
   updatedAt     DateTime               @updatedAt
 
   @@index([companyId, createdAt])
+}
+
+model ReviewRun {
+  id                     String          @id @default(cuid())
+  runType                ReviewRunType
+  status                 ReviewRunStatus
+  startedAt              DateTime
+  completedAt            DateTime?
+  targetCompanyCount     Int
+  generatedNotifications Int             @default(0)
+  recordedScores         Int             @default(0)
+  recordedGapStatuses    Int             @default(0)
+  generatedResearchMemos Int             @default(0)
+  summary                String?
+  errorMessage           String?
+  createdAt              DateTime        @default(now())
+
+  @@index([startedAt])
 }
